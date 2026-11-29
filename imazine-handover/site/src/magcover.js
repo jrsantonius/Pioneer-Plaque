@@ -290,6 +290,8 @@ function magGrain(x, W, H, alpha, mode) {
    yang sudah dihitung sebelumnya, jadi efek judul di belakang orang langsung tampil tanpa memuat model segmentasi.
    Dimuat sekali per tema; selama belum siap (atau gagal dimuat), sampul memakai siluet di bawah. */
 var MAG_SAMPLE_DIR = '/public/imazine/img/';
+/* build.py mengisi '?v=<kode>' di situs live: kode berubah bila gambar di public/imazine/img berubah, jadi browser tidak memakai salinan lama */
+var MAG_SAMPLE_V = '';
 var MAG_SAMPLE_FIT = { travel: { fx: 0.5, fy: 1, z: 1.05 }, event: { fx: 0.539, fy: 1, z: 1.07 }, sol: { fx: 0.6, fy: 1, z: 1.2 }, family: { fx: 0.5, fy: 1, z: 1.05 } };   /* 28 Nov 2026: travel = teman, event = sendiri, sol = pasangan, family = keluarga */
 var magSamples = {};
 function magSample(catId) {
@@ -297,7 +299,7 @@ function magSample(catId) {
   var s = magSamples[catId];
   if (s) return s.canvas ? s : null;
   s = magSamples[catId] = {};
-  s.p = Promise.all([loadImg(MAG_SAMPLE_DIR + 'sample-' + catId + '.webp'), loadImg(MAG_SAMPLE_DIR + 'sample-' + catId + '-cut.webp')]).then(function (r) {
+  s.p = Promise.all([loadImg(MAG_SAMPLE_DIR + 'sample-' + catId + '.webp' + MAG_SAMPLE_V), loadImg(MAG_SAMPLE_DIR + 'sample-' + catId + '-cut.webp' + MAG_SAMPLE_V)]).then(function (r) {
     var pc = magCanvas(r[0].naturalWidth, r[0].naturalHeight); pc.getContext('2d').drawImage(r[0], 0, 0);
     var mc = magCanvas(r[1].naturalWidth, r[1].naturalHeight), mx = mc.getContext('2d'); mx.drawImage(r[1], 0, 0);
     var id = mx.getImageData(0, 0, mc.width, mc.height), d = id.data;

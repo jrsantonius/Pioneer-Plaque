@@ -105,7 +105,7 @@ var PV_DIM = {
   family: [[313, 560], [376, 560], [376, 560], [560, 313]]
 };
 function pvPhotos(id) {
-  return PV_DIM[id].map(function (d, i) { var u = MAG_SAMPLE_DIR + 'pv-' + id + '-' + (i + 1) + '.webp'; return { url: u, thumb: u, w: d[0], h: d[1], date: null, sample: true }; });
+  return PV_DIM[id].map(function (d, i) { var u = MAG_SAMPLE_DIR + 'pv-' + id + '-' + (i + 1) + '.webp' + MAG_SAMPLE_V; return { url: u, thumb: u, w: d[0], h: d[1], date: null, sample: true }; });
 }
 /* the first spread (left page odd, as in the preview) where both pages hold photos */
 function pvSpread(album) {
@@ -2036,7 +2036,7 @@ async function putCover() {
   await putCoverFile('render', blob, 'sampul-majalah.jpg');
   if (S.mag.photo) await putCoverFile('photo', S.mag.photo.file, S.mag.photo.name);
   else {   /* pesanan uji: cover masih memakai foto contoh tema */
-    var sr = await fetch(MAG_SAMPLE_DIR + 'sample-' + S.cat + '.webp');
+    var sr = await fetch(MAG_SAMPLE_DIR + 'sample-' + S.cat + '.webp' + MAG_SAMPLE_V);
     if (!sr.ok) throw new Error('The sample cover photo didn’t load. Please try sending again.');
     await putCoverFile('photo', await sr.blob(), 'contoh-sampul.webp');
   }

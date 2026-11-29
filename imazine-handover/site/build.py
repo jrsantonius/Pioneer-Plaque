@@ -1,5 +1,5 @@
 """Assemble the single-file page. Usage: python3 build.py"""
-import base64, json, glob, os, re
+import base64, hashlib, json, glob, os, re
 R = os.path.dirname(os.path.abspath(__file__))
 def rd(p): return open(os.path.join(R, p), encoding='utf-8').read()
 def uri(p): return 'data:image/webp;base64,' + base64.b64encode(open(os.path.join(R, p), 'rb').read()).decode()
@@ -77,6 +77,18 @@ site = site.replace('</style>\n' + markup, '</style>\n</head><body>\n' + markup,
 assert '</head><body>' in site
 for k in HERO: site = site.replace(HERO[k], '/public/imazine/img/c-mag-%s.webp' % k)
 assert 'c-mag-travel.webp' in site
+# Gambar di public/imazine/img di-cache browser 7 hari dengan nama tetap, jadi gambar yang diganti tetap tampil lama (29 Nov 2026).
+# Semua URL gambar diberi ?v=<kode isi folder>: kode berubah bila ada gambar yang berubah, browser lalu mengambil yang baru.
+PUB_IMG = os.path.join(R, '..', '..', 'public', 'imazine', 'img')
+_h = hashlib.sha1()
+for f in sorted(os.listdir(PUB_IMG)):
+    _h.update(f.encode()); _h.update(open(os.path.join(PUB_IMG, f), 'rb').read())
+IMG_V = '?v=' + _h.hexdigest()[:10]
+def ver_img(s):
+    s = re.sub(r'(/public/imazine/img/[\w.-]+\.(?:webp|jpe?g|png))(?![\w?])', r'\1' + IMG_V, s)
+    return s.replace("var MAG_SAMPLE_V = '';", "var MAG_SAMPLE_V = '%s';" % IMG_V)
+site = ver_img(site)
+assert "MAG_SAMPLE_V = '?v=" in site and 'c-mag-travel.webp' + IMG_V in site
 open(os.path.join(R, 'dist/imazine-site.html'), 'w', encoding='utf-8').write(site)
 print('site bytes', len(site.encode()))
 
@@ -174,5 +186,6 @@ album_js = album_js.replace('"use strict";\n', '"use strict";\nfunction t(s, p) 
 ALBUM_FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Manrope:wght@800&display=block">\n'
 album = ('<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">\n'
          '<title>Album cetak Imazine</title>\n<link rel=\"icon\" type=\"image/png\" sizes=\"64x64\" href=\"/public/images/tis-icon-64.png\"><link rel=\"apple-touch-icon\" href=\"/public/images/tis-icon-180.png\">\n' + ALBUM_FONTS + '<style>\n' + ALBUM_CSS + '\n</style></head><body>\n' + ALBUM_MARKUP + '\n<script>\n' + album_js + '\n</script>\n</body></html>\n')
+album = ver_img(album)
 open(os.path.join(R, 'dist/album-cetak.html'), 'w', encoding='utf-8').write(album)
 print('album bytes', len(album.encode()))
