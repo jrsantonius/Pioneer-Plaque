@@ -434,10 +434,10 @@ function imzNameSimilar(string $a, string $b): bool {
 /**
  * Cari pesanan untuk satu pembayaran Mayar (link produk Mayar sama untuk semua pembeli, jadi dicocokkan lewat EMAIL
  * yang pembeli isi di form kita dan di Mayar). Otomatis hanya bila yakin:
- *  1. nomor pesanan IMZ-XXXXXX di mana saja dalam payload (bila pembeli mengisinya di kolom opsional Mayar)
+ *  1. nomor pesanan IMZ-XXXXXX di mana saja dalam payload (biasanya di nama pembeli, yang kita isi otomatis)
  *  2. tepat satu pesanan menunggu bayar dengan email yang sama persis
  * Selain itu tidak dilunasi: dikembalikan sebagai dugaan untuk dicek admin.
- * Nama dan HP pembeli diambil dari Mayar dan disalin ke pesanan setelah cocok (imzAdoptPayer).
+ * Nama dan HP dari Mayar hanya disalin ke pesanan bila pesanan belum punya (imzAdoptPayer).
  * @return array{0:?array,1:?string,2:string,3:bool,4:?string} [pesanan, cara cocok, catatan, produk Imazine?, dugaan nomor pesanan]
  */
 function imzMatchPayment(array $payload, array $d): array {
@@ -514,7 +514,7 @@ function imzOrderShipping(string $orderNo): ?array {
     return null;
 }
 
-/** Salin nama dan HP pembayar dari Mayar ke pesanan (form kita hanya menanyakan email). */
+/** Salin nama dan HP pembayar dari Mayar ke pesanan yang belum punya (pesanan lama, sebelum form menanyakan nama dan WhatsApp). */
 function imzAdoptPayer(string $orderNo, ?string $name, ?string $mobile): void {
     $name = imzStripOrderNo(trim((string) $name)); $mobile = trim((string) $mobile);
     $db = imzDb();
@@ -565,8 +565,8 @@ function imzNotifyPaid(array $o): void {
     }
     $admin = imzBaseUrl() . '/imazine/admin/pesanan/' . $o['order_no'];
     $body = "Pesanan Imazine LUNAS: {$o['order_no']}\n\n"
-        . "Nama     : {$o['name']} (dari Mayar)\n"
-        . "WhatsApp : {$o['whatsapp']} (dari Mayar)\n"
+        . "Nama     : {$o['name']}\n"
+        . "WhatsApp : {$o['whatsapp']}\n"
         . "Email    : {$o['email']}\n"
         . "Sampul   : {$o['cover_name']}\n"
         . "Foto     : {$o['photo_count']}\n"
@@ -574,7 +574,7 @@ function imzNotifyPaid(array $o): void {
         . "Dibayar  : " . imzRupiah((int) ($o['paid_amount'] ?? $o['total'])) . " (termasuk ongkir JNE)\n"
         . "Cocok via: {$o['paid_method']}\n\n"
         . ($o['note'] !== null && $o['note'] !== '' ? "Catatan: {$o['note']}\n\n" : '')
-        . "Alamat, label, pickup, dan resi JNE ada di dashboard Mayar (menu Order). Cocokkan dengan nama dan HP di atas.\n\n"
+        . "Alamat, label, pickup, dan resi JNE ada di dashboard Mayar (menu Order). Nama penerima di sana memuat nomor pesanan ({$o['order_no']}), jadi cari dengan nomor itu.\n\n"
         . "Data pesanan, foto asli, dan slip kemasan:\n$admin\n";
     imzMail(IMAZINE_NOTIFY_EMAIL, 'Pesanan lunas ' . $o['order_no'] . ' - ' . $o['name'], $body);
 }
