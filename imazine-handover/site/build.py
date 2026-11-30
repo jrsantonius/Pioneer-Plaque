@@ -170,7 +170,7 @@ body.mode-spread .spread-host{display:flex;justify-content:center;padding:24px 1
 '''
 ALBUM_MARKUP = '''<header class="bar" id="bar"><div class="bar-in">
   <div><a id="back" href="/imazine/admin">&larr; Kembali ke pesanan</a><h1 id="t">Album</h1><p class="m" id="m"></p><p class="prog" id="prog" role="status" aria-live="polite">Menyiapkan album...</p></div>
-  <div class="act"><label><input type="checkbox" id="with-cover" checked> Sertakan pratinjau sampul depan dan belakang</label><button class="btn" id="save" type="button" disabled>Simpan isi album (PDF A4)</button><button class="btn btn-line" id="save-cover" type="button" disabled>Simpan file sampul (PDF 431 × 303 mm)</button></div>
+  <div class="act"><label><input type="checkbox" id="with-cover"> Sertakan pratinjau sampul (hanya untuk dilihat)</label><button class="btn" id="save" type="button" disabled>Simpan isi album (PDF A4)</button><button class="btn btn-line" id="save-cover" type="button" disabled>Simpan file sampul (PDF 431 × 303 mm)</button></div>
 </div>
 <details class="how" id="how"><summary>Cara menyimpan PDF</summary><p id="how-t">Di dialog cetak: pilih tujuan <b>Simpan sebagai PDF</b> (Save as PDF), ukuran kertas <b>A4</b>, margin <b>Tidak ada</b> (None), skala <b>100%</b>. Paling rapi di Chrome atau Edge di komputer.</p></details>
 <p class="warn" id="warn" hidden></p>

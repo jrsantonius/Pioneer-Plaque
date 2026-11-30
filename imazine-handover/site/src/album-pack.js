@@ -1,12 +1,16 @@
 /* ---------- Unduh album .zip (admin, 28 Nov 2026) ----------------------------------
    /imazine/admin/unduh?no=IMZ-AAAAAA[,IMZ-BBBBBB...]
    Untuk tiap pesanan: album disusun dengan halaman album yang sama (render/buildAlbum/loadPhotos dari album-print.js),
-   tiap lembar (sampul depan, 40 halaman, sampul belakang) digambar ke kanvas 300 dpi lewat SVG foreignObject,
-   dijadikan PDF A4 (satu JPEG per halaman), lalu bersama file data penerima dibungkus jadi satu .zip dan diunduh.
+   tiap lembar digambar ke kanvas 300 dpi lewat SVG foreignObject dan dijadikan PDF (satu JPEG per halaman).
+   Isi zip per pesanan, tiga file terpisah (masukan tim 30 Nov 2026: sampul di PDF isi berisiko ikut tercetak dua kali):
+     NO-isi.pdf       40 halaman isi saja, A4
+     NO-sampul.pdf    file cetak sampul: belakang + punggung 5 mm + depan, bleed 3 mm, satu lembar 431 x 303 mm
+     NO-penerima.txt  catatan pengiriman (nomor pesanan, nama, alamat, HP, email)
    Semua di browser admin: hosting tidak punya mesin pembuat PDF. Safari/WebKit tidak mengizinkan kanvas berisi
    foreignObject diekspor, jadi perlu Chrome atau Edge.
 ------------------------------------------------------------------------------------ */
 var PACK_DPI_W = 2480, PACK_JPEG_Q = 0.9, PACK_A4 = [595.276, 841.89];
+var PACK_SPREAD_W = 5091, PACK_SPREAD = [1221.732, 858.898];   /* 431 x 303 mm: 300 dpi dan pt */
 var packEnc = new TextEncoder();
 
 /* ---- CRC32 (untuk zip) ---- */
@@ -17,8 +21,8 @@ function crcAdd(crc, u8) { for (var i = 0; i < u8.length; i++) crc = CRC_T[(crc 
 function PdfWriter() { this.parts = []; this.size = 0; this.crc = 0xFFFFFFFF; this.offs = []; this.kids = []; this.n = 2; this.put(new Uint8Array([37, 80, 68, 70, 45, 49, 46, 52, 10, 37, 0xE2, 0xE3, 0xCF, 0xD3, 10])); }
 PdfWriter.prototype.put = function (x) { var u = typeof x === 'string' ? packEnc.encode(x) : x; this.parts.push(u); this.crc = crcAdd(this.crc, u); this.size += u.length; };
 PdfWriter.prototype.obj = function (num, body) { this.offs[num] = this.size; this.put(num + ' 0 obj\n' + body); };
-PdfWriter.prototype.page = function (jpg, w, h) {
-  var im = ++this.n, ct = ++this.n, pg = ++this.n, W = PACK_A4[0], H = PACK_A4[1];
+PdfWriter.prototype.page = function (jpg, w, h, size) {
+  var im = ++this.n, ct = ++this.n, pg = ++this.n, W = (size || PACK_A4)[0], H = (size || PACK_A4)[1];
   this.obj(im, '<< /Type /XObject /Subtype /Image /Width ' + w + ' /Height ' + h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpg.length + ' >>\nstream\n');
   this.put(jpg); this.put('\nendstream\nendobj\n');
   var cs = 'q ' + W + ' 0 0 ' + H + ' 0 0 cm /Im0 Do Q';
@@ -74,8 +78,8 @@ function packStyles() {
 }
 var packImgCache = {}, packCanvas = null;
 function packImg(u) { return packImgCache[u] || (packImgCache[u] = packDataUrl(u)); }
-function sheetJpeg(sheet) {
-  var w = sheet.offsetWidth, hh = sheet.offsetHeight, W = PACK_DPI_W, H = Math.round(W * hh / w);
+function sheetJpeg(sheet, Wpx) {
+  var w = sheet.offsetWidth, hh = sheet.offsetHeight, W = Wpx || PACK_DPI_W, H = Math.round(W * hh / w);
   var clone = sheet.cloneNode(true);
   clone.style.cssText = 'width:' + w + 'px;height:' + hh + 'px;max-width:none;max-height:none;box-shadow:none;margin:0';
   var src = [].slice.call(sheet.querySelectorAll('img')), dst = [].slice.call(clone.querySelectorAll('img'));
@@ -128,6 +132,12 @@ function recipientText(order) {
 }
 
 function packStatus(t) { ui.prog.textContent = t; }
+function waitImgs(el) {
+  return Promise.all([].map.call(el.querySelectorAll('img'), function (im) {
+    if (im.complete) return im.naturalWidth ? null : Promise.reject(new Error('gambar sampul gagal dimuat'));
+    return new Promise(function (res, rej) { im.onload = res; im.onerror = function () { rej(new Error('gambar sampul gagal dimuat')); }; });
+  }));
+}
 function packOne(no, zip, folder) {
   NO = no; BASE = '/imazine/admin/pesanan/' + no;
   packStatus(no + ': membuka data pesanan…');
@@ -138,25 +148,37 @@ function packOne(no, zip, folder) {
     return r.json();
   }).then(function (order) {
     var album = buildAlbum(order);
-    ui.cover.checked = true;
+    ui.cover.checked = false;   /* PDF isi tanpa pratinjau sampul; sampul punya file sendiri */
     render(order, album);
     return loadPhotos(album).then(function (lp) {
       if (lp.failed.length) throw new Error('foto nomor ' + lp.failed.join(', ') + ' gagal dimuat');
       return document.fonts ? document.fonts.ready : null;
     }).then(function () {
-      var sheets = [].slice.call(ui.book.querySelectorAll('.sheet')), pdf = new PdfWriter(), i = 0;
+      var sheets = [].slice.call(ui.book.querySelectorAll('.sheet')), pdf = new PdfWriter(), i = 0, dir = folder ? no + '/' : '';
       function next() {
         if (i >= sheets.length) return null;
-        packStatus(no + ': membuat PDF, halaman ' + (i + 1) + ' dari ' + sheets.length + '…');
+        packStatus(no + ': membuat PDF isi, halaman ' + (i + 1) + ' dari ' + sheets.length + '…');
         sheets[i].scrollIntoView({ block: 'nearest' });
         return sheetJpeg(sheets[i]).then(function (j) { pdf.page(j.bytes, j.w, j.h); i++; return next(); });
       }
       return Promise.resolve(next()).then(function () {
-        var out = pdf.finish(no + ' album'), dir = folder ? no + '/' : '';
-        zip.add(dir + no + '-album.pdf', out.blob, out.size, out.crc);
-        zip.addText(dir + no + '-penerima.txt', recipientText(order));
-        packImgCache = {};
-        return sheets.length;
+        var out = pdf.finish(no + ' isi album');
+        zip.add(dir + no + '-isi.pdf', out.blob, out.size, out.crc);
+        /* file cetak sampul: lembar 431 x 303 mm, ditampilkan sebentar supaya punya ukuran untuk digambar */
+        packStatus(no + ': membuat PDF sampul…');
+        spreadHost.textContent = ''; spreadHost.appendChild(spreadLeaf);
+        document.body.classList.add('mode-spread');
+        var sp = spreadLeaf.querySelector('.sheet');
+        return waitImgs(sp).then(function () { return sheetJpeg(sp, PACK_SPREAD_W); }).then(function (j) {
+          var cv = new PdfWriter(); cv.page(j.bytes, j.w, j.h, PACK_SPREAD);
+          var o2 = cv.finish(no + ' sampul');
+          zip.add(dir + no + '-sampul.pdf', o2.blob, o2.size, o2.crc);
+        }).then(function () {
+          document.body.classList.remove('mode-spread'); spreadHost.textContent = '';
+          zip.addText(dir + no + '-penerima.txt', recipientText(order));
+          packImgCache = {};
+          return sheets.length;
+        }, function (e) { document.body.classList.remove('mode-spread'); spreadHost.textContent = ''; throw e; });
       });
     });
   });
@@ -169,7 +191,7 @@ function packBoot() {
   $('#back').href = '/imazine/admin';
   $('#back').textContent = '← Kembali ke daftar pesanan';
   ui.title.textContent = nos.length > 1 ? 'Unduh ' + nos.length + ' album (.zip)' : 'Unduh album ' + (nos[0] || '') + ' (.zip)';
-  ui.meta.textContent = nos.length > 1 ? nos.join(', ') : 'Isi zip: album PDF A4 (sampul depan, isi, sampul belakang; 300 dpi) dan data penerima.';
+  ui.meta.textContent = nos.length > 1 ? nos.join(', ') : 'Isi zip, tiga file: isi album (PDF A4, 40 halaman tanpa sampul), file cetak sampul (PDF 431 × 303 mm: belakang, punggung, depan) dan catatan pengiriman. Semua 300 dpi.';
   if (!nos.length) return fail('Tidak ada nomor pesanan di alamat halaman ini.');
   packCanExport().then(function (ok) {
     if (!ok) throw new Error('Browser ini tidak bisa membuat PDF album dengan benar. Buka halaman ini di Google Chrome atau Microsoft Edge di komputer (Safari dan browser di iPhone/iPad tidak bisa).');

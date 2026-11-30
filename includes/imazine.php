@@ -36,6 +36,7 @@ foreach ([
     'IMAZINE_ADMIN_PASSWORD'   => '',                // kosong = halaman admin mati
     'IMAZINE_WEBHOOK_TOKEN'    => '',                // rahasia di URL webhook
     'IMAZINE_PAYMENT'          => true,              // true = bayar dan kirim lewat Mayar (dinyalakan lagi 25 Nov 2026); false = album langsung masuk ke tim tanpa bayar (paid_method tanpa_bayar)
+    'IMAZINE_BATCH_QUOTA'      => 100,               // kuota album per batch Open PO (meeting 28 Nov 2026); angka bawaan, tim mengubahnya di admin
     'IMAZINE_ALLOW_SAMPLES'    => false,             // true = boleh pesan memakai foto contoh (untuk uji; pesanan ditandai UJI di admin). Dimatikan 25 Nov 2026.
 ] as $k => $v) {
     if (!defined($k)) define($k, $v);
@@ -126,6 +127,11 @@ function imzDb(): PDO {
                 created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
             );
             CREATE INDEX IF NOT EXISTS idx_imz_pay_status ON imazine_payments(status);
+
+            CREATE TABLE IF NOT EXISTS imazine_settings (
+                key TEXT PRIMARY KEY,                      -- batch_num | batch_quota | batch_since | sale_open
+                value TEXT NOT NULL
+            );
         ");
         // Basis data yang dibuat sebelum kolom-kolom ini ada.
         $cols = array_column($db->query('PRAGMA table_info(imazine_orders)')->fetchAll(), 'name');
@@ -142,6 +148,40 @@ function imzDb(): PDO {
         $ready = true;
     }
     return $db;
+}
+
+/** Pengaturan yang diubah tim lewat admin (tabel imazine_settings). */
+function imzSetting(string $key, string $default = ''): string {
+    $st = imzDb()->prepare('SELECT value FROM imazine_settings WHERE key = ?');
+    $st->execute([$key]);
+    $v = $st->fetchColumn();
+    return $v === false ? $default : (string) $v;
+}
+function imzSetSetting(string $key, string $value): void {
+    imzDb()->prepare('INSERT OR REPLACE INTO imazine_settings (key, value) VALUES (?, ?)')->execute([$key, $value]);
+}
+
+/**
+ * Open PO per batch (meeting 28 Nov 2026: kuota 100 album per batch).
+ * Yang mengisi kuota: jumlah album (qty) pada pesanan lunas, ditambah pesanan yang sedang menunggu bayar dan belum lewat
+ * batas bayarnya (slotnya ditahan selama pembeli membayar). Hanya pesanan yang dibuat sejak batch dimulai; pesanan uji tidak dihitung.
+ * Penjualan tertutup bila tim menutupnya di admin, atau otomatis saat kuota habis.
+ */
+function imzBatch(string $exceptNo = ''): array {
+    $quota = max(0, (int) imzSetting('batch_quota', (string) IMAZINE_BATCH_QUOTA));
+    $since = (int) imzSetting('batch_since', '0');
+    $st = imzDb()->prepare("SELECT
+            COALESCE(SUM(CASE WHEN status = 'lunas' THEN qty END), 0),
+            COALESCE(SUM(CASE WHEN status = 'menunggu_bayar' THEN qty END), 0)
+        FROM imazine_orders
+        WHERE COALESCE(created_ts, 0) >= CAST(? AS INTEGER) AND order_no != ? AND order_json NOT LIKE '%\"test\":true%'
+          AND (status = 'lunas' OR (status = 'menunggu_bayar' AND COALESCE(pay_deadline, 0) > CAST(? AS INTEGER)))");
+    $st->execute([$since, $exceptNo, time()]);
+    [$paid, $hold] = array_map('intval', $st->fetch(PDO::FETCH_NUM));
+    $manual = imzSetting('sale_open', '1') === '1';
+    $left = max(0, $quota - $paid - $hold);
+    return ['num' => max(1, (int) imzSetting('batch_num', '1')), 'quota' => $quota, 'since' => $since, 'paid' => $paid, 'hold' => $hold,
+            'taken' => $paid + $hold, 'left' => $left, 'manualOpen' => $manual, 'open' => $manual && $left > 0];
 }
 
 function imzOrder(string $orderNo): ?array {

@@ -120,7 +120,10 @@ function pvSpread(album) {
 function drawHome() {
   $$('.theme').forEach(function (b) {
     var id = b.dataset.theme, cat = catOf(id), box = $('[data-spread]', b);
-    b.addEventListener('click', function () { carry($('.theme-cover', b)); pickCat(id); });
+    b.addEventListener('click', function () {
+      if (SALE_OPEN === false && !S.album) return toast('This batch’s pre-order is full. We’re printing these albums now, and the next batch opens soon.');
+      carry($('.theme-cover', b)); pickCat(id);
+    });
     var paint = function () {
       var album = newAlbum(cat.layouts[0], pvPhotos(id)), sp = pvSpread(album), k = 0;
       sp.forEach(function (pi) { album.pages[pi].slots.forEach(function (s, si) { setSlot(album, pi, si, k++ % album.photos.length); }); });
@@ -142,7 +145,11 @@ function startFlow() {
   if (S.view !== 'home') return go('home', null, function () { requestAnimationFrame(function () { toThemes(true); }); });
   toThemes();
 }
-function labelStart() { $$('[data-start]').forEach(function (b) { b.textContent = S.album ? 'Continue your album' : 'Make an album'; }); }
+/* Pre-order batch penuh / ditutup (SALE_OPEN false): tombol mulai mati, kecuali album yang sudah ada (draf) tetap bisa dibuka. */
+function labelStart() {
+  var full = SALE_OPEN === false && !S.album;
+  $$('[data-start]').forEach(function (b) { b.textContent = S.album ? 'Continue your album' : full ? 'Pre-order is full' : 'Make an album'; b.disabled = full; });
+}
 function pickCat(id) {
   if (S.cat !== id) { var same = S.album && S.album.cat === id; S.cat = id; S.layout = same ? S.album.tpl.id : null; S.cover = same && S.album.cover ? S.album.cover : HOME_COVER[id] || 'mag-segar'; }
   S.step = 'sampul';
@@ -1356,8 +1363,8 @@ $('#slot-size').addEventListener('click', function () {
 
 /* Teks di halaman bisa digeser bebas dengan mouse/jari (24 Nov 2026). Ketuk tanpa menggeser = mengetik. */
 var tmove = null, tmoved = false;
-function textBase(p, t, i) {
-  var P = S.album.tpl.pages[p], sz = t === 'pa' ? 0 : textStyle(S.album, p, t, i).s;   /* garis dasar ikut ukuran huruf yang dipilih */
+function textBase(p, t, i, el) {
+  var P = S.album.tpl.pages[p], sz = t === 'pa' ? 0 : el && el.dataset.fs ? +el.dataset.fs : textStyle(S.album, p, t, i).s;   /* garis dasar ikut ukuran huruf yang tampil (bisa dikecilkan agar muat) */
   if (t === 'tx') return [P.tx[i].x, P.tx[i].y - 0.847 * sz];
   if (t === 'pa') return [P.pa[i].x, P.pa[i].y];
   return [P.cp[i].x, P.cp[i].y - 0.847 * sz];
@@ -1373,7 +1380,7 @@ $('#spread').addEventListener('pointerdown', function (e) {
   var pg = el.closest('.pg'), t = el.dataset.tx != null ? 'tx' : el.dataset.pa != null ? 'pa' : 'cp', i = +el.dataset[t], p = +pg.dataset.p;
   var st = S.album.pages[p], key = t + i;
   tmoved = false;
-  tmove = { el: el, p: p, t: t, i: i, key: key, id: e.pointerId, x0: e.clientX, y0: e.clientY, m0: textMove(st, key), base: textBase(p, t, i), w: pg.offsetWidth, h: pg.offsetHeight, on: false };
+  tmove = { el: el, p: p, t: t, i: i, key: key, id: e.pointerId, x0: e.clientX, y0: e.clientY, m0: textMove(st, key), base: textBase(p, t, i, el), w: pg.offsetWidth, h: pg.offsetHeight, on: false };
 }, true);
 $('#spread').addEventListener('pointermove', function (e) {
   if (!tmove || e.pointerId !== tmove.id) return;
@@ -1941,6 +1948,17 @@ function applyPay() {
   if (S.view === 'checkout' && S.album) drawCheckout();
 }
 var cfgLoaded = false, MIN_PHOTOS = 20, MAX_PHOTOS = 240, PAY_MIN = 120;   /* nilai asli dari server: /api/imazine/config */
+/* Open PO per batch (meeting 28 Nov 2026, kuota 100 album): server menutup penjualan saat kuota habis atau ditutup tim.
+   SALE_LEFT = sisa album di batch ini, membatasi jumlah album di checkout. Server tetap memeriksa ulang saat pesanan dibuat. */
+var SALE_OPEN = true, SALE_LEFT = 20;
+function qtyMax() { return Math.max(1, Math.min(20, SALE_LEFT)); }
+function applySale(open, left) {
+  SALE_OPEN = open; if (typeof left === 'number') SALE_LEFT = left;
+  document.documentElement.classList.toggle('sold-out', !open);
+  $('#po-full').hidden = open;
+  labelStart();
+  if (S.view === 'checkout' && S.album) drawCheckout();
+}
 function payMinText() { return PAY_MIN % 60 ? t('{n} minutes', { n: PAY_MIN }) : t('{n} hours', { n: PAY_MIN / 60 }); }
 /* Bahasa diganti (tombol EN/ID di beranda): teks yang dirakit dengan t() digambar ulang; teks biasa sudah diurus i18n.js. */
 function onLang() {
@@ -1967,6 +1985,7 @@ function loadConfig() {
     if (c.minPhotos > 0) MIN_PHOTOS = c.minPhotos;
     if (c.maxPhotos >= MIN_PHOTOS) MAX_PHOTOS = c.maxPhotos;
     if (c.payMinutes > 0) { PAY_MIN = c.payMinutes; var pm = $('#pay-min'); if (pm) pm.textContent = payMinText(); }
+    if (c.sale && typeof c.sale.open === 'boolean') applySale(c.sale.open, c.sale.left);
     if (S.view === 'checkout' && S.album) drawCheckout();
   }).catch(function () { /* tanpa server: pakai angka bawaan */ });
 }
@@ -1976,17 +1995,20 @@ function drawCheckout() {
   var cv = curCover(), co = $('#co-cover'); co.textContent = ''; co.appendChild(coverArt(cat, cv, 'Cover ' + cv.name));
   $('#co-name').textContent = cv.name;
   $('#co-spec-a').textContent = _t('{name} layout', { name: LAYOUTS[S.layout].name });
-  $('#co-spec-b').textContent = _t('A4 · 20 sheets, 40 pages · Art Paper 190 gsm · Soft cover · Binding · {n} photos', { n: t.filled });
-  $('#qty-n').textContent = S.qty; $('#qty-dn').disabled = S.qty <= 1; $('#qty-up').disabled = S.qty >= 20;
+  $('#co-spec-b').textContent = _t('A4 · 20 sheets, 40 pages · Art Carton 190 gsm · Soft cover · Binding · {n} photos', { n: t.filled });
+  if (S.qty > qtyMax()) { S.qty = qtyMax(); subState = null; total = PRICE * S.qty; }
+  $('#qty-n').textContent = S.qty; $('#qty-dn').disabled = S.qty <= 1; $('#qty-up').disabled = S.qty >= qtyMax();
   var st = $('#sum-total'); st.textContent = '';
   if (PRICE_NORMAL > PRICE) { var was = document.createElement('s'); was.className = 'sum-was'; was.textContent = rupiah(PRICE_NORMAL * S.qty); st.appendChild(was); st.appendChild(document.createTextNode(' ')); }
   st.appendChild(document.createTextNode(rupiah(total)));
   $('#co-pay').textContent = PAY ? 'Continue to payment' : 'Send album';
+  $('#co-full').hidden = SALE_OPEN !== false;
+  if (!sending) $('#co-pay').disabled = SALE_OPEN === false;
 }
 /* Mengubah isian setelah percobaan gagal berarti pesanan di server sudah tidak sesuai: mulai pesanan baru. */
 $('#co-form').addEventListener('input', function () { subState = null; });
 $('#qty-dn').addEventListener('click', function () { S.qty = clamp(S.qty - 1, 1, 20); subState = null; drawCheckout(); });
-$('#qty-up').addEventListener('click', function () { S.qty = clamp(S.qty + 1, 1, 20); subState = null; drawCheckout(); });
+$('#qty-up').addEventListener('click', function () { S.qty = clamp(S.qty + 1, 1, qtyMax()); subState = null; drawCheckout(); });
 $('#co-back').addEventListener('click', function () { subState = null; go('preview', 'pv-h'); });
 var RULES = {
   name: function (v) { return v.trim().length >= 2 ? '' : 'Please write your name first.'; },
@@ -2081,14 +2103,23 @@ function magOrderInfo(cat) {
   return { style: cv.mag, photoName: m.photo ? m.photo.name : null, original: m.photo ? { width: m.photo.ow, height: m.photo.oh } : null, enhanced: m.photo ? { width: m.photo.w, height: m.photo.h } : null,
            focusX: +m.fx.toFixed(3), focusY: +m.fy.toFixed(3), zoom: +m.z.toFixed(2), texts: texts, moves: (m.moves && m.moves[cv.mag]) || {}, render: { width: MAG_W, height: Math.round(MAG_W * MAG_RATIO) }, sample: m.photo ? undefined : true };
 }
+/* Server menolak karena kuota batch: perbarui tombol dan jumlah album, lalu beri pesan yang jelas. */
+function saleError(j) {
+  if (!j || typeof j.left !== 'number') return '';
+  applySale(!j.soldOut, j.left);
+  return j.soldOut ? t('This batch’s pre-order just filled up, so we can’t take your order. Your album stays saved on this device for 1 hour.')
+                   : t('Only {n} albums are left in this batch. Lower the number of albums and send again.', { n: j.left });
+}
+var sending = false;
 async function sendOrder(order, used) {
   var title = $('#busy-t'), old = title.textContent, leaving = false;
+  sending = true;
   try {
     title.textContent = 'Sending your order…'; busy(true, 0, 0);
     if (!subState) {
       var r = await fetch('/api/imazine/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(order) });
       var j = await apiJson(r);
-      if (!r.ok) throw new Error(j.error || 'Your album wasn’t sent. Your photos are still safe here, so please try again.');
+      if (!r.ok) throw new Error(saleError(j) || j.error || 'Your album wasn’t sent. Your photos are still safe here, so please try again.');
       subState = { orderNo: j.orderNo, token: j.token, up: {}, used: used };
     }
     var n = subState.used ? subState.used.length : S.photos.length, done = Object.keys(subState.up).length, next = 0, fail = null;
@@ -2120,6 +2151,7 @@ async function sendOrder(order, used) {
       leaving = true; allowUnload = true; title.textContent = 'Album sent!'; await draftClear();
       window.location.assign(j2.next); return;
     }
+    if (!r2.ok && saleError(j2)) { subState = null; throw new Error(saleError(j2)); }   /* pesanan draf di server dibiarkan, terhapus sendiri */
     if (!r2.ok || !j2.payUrl) throw new Error(j2.missing ? 'Some photos didn’t upload. Please try sending again.' : (j2.error || 'We couldn’t create the payment link. Please try again in a moment.'));
     try { localStorage.setItem('imz_last', JSON.stringify({ no: subState.orderNo, t: subState.token })); } catch (e) { /* tanpa localStorage */ }
     leaving = true; allowUnload = true; await draftClear();
@@ -2130,7 +2162,8 @@ async function sendOrder(order, used) {
     toast((e && e.message && !/Failed to fetch|NetworkError|Load failed/i.test(e.message)) ? e.message : 'The connection dropped. Your photos aren’t lost, so please try sending again.');
   } finally {
     if (!leaving) { title.textContent = old; busy(false); }
-    $('#co-pay').disabled = leaving;
+    sending = false;
+    $('#co-pay').disabled = leaving || SALE_OPEN === false;
   }
 }
 /* ---------- bayar di dalam Imazine (25 Nov 2026) ----------
@@ -2193,7 +2226,7 @@ $('#co-form').addEventListener('submit', function (e) {
       email: $('#f-mail').value.trim(), note: $('#f-note').value.trim(),
       name: $('#f-name').value.trim(), whatsapp: $('#f-wa').value.trim()
     },
-    product: { size: 'A4', pages: 40, paper: 'Art Paper 190 gsm', cover: 'Soft Cover', binding: 'Jilid binding', qty: S.qty },
+    product: { size: 'A4', pages: 40, paper: 'Art Carton 190 gsm', cover: 'Soft Cover', binding: 'Jilid binding', qty: S.qty },
     category: cat.id, cover: curCover().id, coverName: curCover().name, template: S.layout,
     magCover: curCover().mag ? magOrderInfo(cat) : undefined,
     photos: used.map(function (old, i) { var p = S.photos[old]; return { id: i, file: p.name, width: p.w, height: p.h, date: p.date ? p.date.toISOString().slice(0, 10) : null, sample: p.sample ? true : undefined }; }),

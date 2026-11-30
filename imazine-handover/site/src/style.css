@@ -642,6 +642,10 @@ textarea.in { resize: vertical; min-height: 92px; }
 .hint { font-size: 13px; line-height: 1.45; color: var(--ink-3); }
 .err { font-size: 13px; line-height: 1.45; color: var(--danger); font-weight: 700; }
 .co-pay { justify-self: start; }
+/* pre-order batch penuh (kuota Open PO) */
+.po-full { margin-top: 14px; max-width: 46ch; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line, rgba(255,255,255,.18)); font-size: 14px; line-height: 1.45; }
+.co-full { margin: 0; }
+[data-start]:disabled { opacity: .55; cursor: not-allowed; }
 .co-safe { margin-top: -8px; max-width: 62ch; }
 .co-sum { display: grid; gap: 18px; padding: clamp(18px, 3vw, 24px); border-radius: var(--r); background: var(--page); border: 1px solid var(--line); position: sticky; top: calc(var(--top-h) + 16px); }
 .co-item { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: start; }

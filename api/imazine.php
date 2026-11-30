@@ -2,7 +2,7 @@
 /**
  * Imazine API
  *
- * GET  /api/imazine/config                          harga dan batas foto
+ * GET  /api/imazine/config                          harga, batas foto, dan status Open PO (sale: open, left)
  * POST /api/imazine/orders                          buat pesanan (status draf)
  * PUT  /api/imazine/orders/{no}/photos/{idx}?t=     unggah satu foto asli (POST juga diterima, untuk hosting yang memblokir PUT)
  * PUT  /api/imazine/orders/{no}/cover/{render|photo}?t=  sampul majalah: render Full HD (JPEG) dan foto asli pembeli
@@ -15,7 +15,7 @@ require_once __DIR__ . '/../includes/imazine.php';
 
 function imazineApi(string $uri, string $method): void {
     if ($uri === '/api/imazine/config' && $method === 'GET') {
-        jsonResponse(['price' => IMAZINE_PRICE, 'priceNormal' => (int) IMAZINE_PRICE_NORMAL, 'maxQty' => IMAZINE_MAX_QTY, 'minPhotos' => IMAZINE_MIN_PHOTOS, 'maxPhotos' => IMAZINE_MAX_PHOTOS, 'payMinutes' => IMAZINE_PAY_MINUTES, 'payment' => (bool) IMAZINE_PAYMENT, 'samples' => (bool) IMAZINE_ALLOW_SAMPLES]);
+        jsonResponse(['price' => IMAZINE_PRICE, 'priceNormal' => (int) IMAZINE_PRICE_NORMAL, 'maxQty' => IMAZINE_MAX_QTY, 'minPhotos' => IMAZINE_MIN_PHOTOS, 'maxPhotos' => IMAZINE_MAX_PHOTOS, 'payMinutes' => IMAZINE_PAY_MINUTES, 'payment' => (bool) IMAZINE_PAYMENT, 'samples' => (bool) IMAZINE_ALLOW_SAMPLES, 'sale' => imzSaleInfo()]);
     }
     if ($uri === '/api/imazine/orders' && $method === 'POST') imzCreateOrder();
     if (preg_match('#^/api/imazine/orders/(IMZ-[A-Z0-9]{6})/photos/(\d{1,3})$#', $uri, $m) && ($method === 'PUT' || $method === 'POST')) imzUploadPhoto($m[1], (int) $m[2]);
@@ -24,6 +24,19 @@ function imazineApi(string $uri, string $method): void {
     if (preg_match('#^/api/imazine/orders/(IMZ-[A-Z0-9]{6})/status$#', $uri, $m) && $method === 'GET') imzStatus($m[1]);
     if (preg_match('#^/api/imazine/webhook/([A-Za-z0-9_-]{16,})$#', $uri, $m) && $method === 'POST') imzWebhook($m[1]);
     jsonResponse(['error' => 'Tidak ditemukan'], 404);
+}
+
+/** Status Open PO untuk situs: masih bisa pesan, dan sisa album di batch ini (untuk batas jumlah di checkout). */
+function imzSaleInfo(): array {
+    $b = imzBatch();
+    return ['open' => $b['open'], 'left' => $b['left']];
+}
+/** Pesanan ditolak bila batch tertutup atau sisanya kurang dari jumlah album. soldOut / left dipakai situs untuk pesan yang jelas. */
+function imzSaleCheck(int $qty, string $exceptNo = ''): ?array {
+    $b = imzBatch($exceptNo);
+    if (!$b['open']) return [409, ['error' => 'Maaf, pre-order batch ini sudah penuh. Pesanan dibuka lagi di batch berikutnya.', 'soldOut' => true, 'left' => 0]];
+    if ($qty > $b['left']) return [409, ['error' => 'Sisa kuota batch ini tinggal ' . $b['left'] . ' album.', 'left' => $b['left']]];
+    return null;
 }
 
 function imzBodyJson(int $maxBytes): array {
@@ -65,6 +78,8 @@ function imzCreateOrder(): void {
     if ($isTest && !IMAZINE_ALLOW_SAMPLES) jsonResponse(['error' => 'Album ini masih memakai foto contoh. Ganti dengan fotomu sendiri dulu.'], 422);
 
     imzPurgeStale();
+    // Kuota Open PO (pesanan uji tidak dihitung dan tidak ditolak). Dicek lagi saat checkout, karena unggah foto butuh waktu.
+    if (!$isTest && ($no = imzSaleCheck($qty))) jsonResponse($no[1], $no[0]);
     // Pembatasan laju: satu alamat IP tidak boleh membuat pesanan tanpa batas (mencegah disk penuh).
     $ipHash = hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . '|imazine');
     $cnt = imzDb()->prepare("SELECT COUNT(*) FROM imazine_orders WHERE ip_hash = ? AND created_at > datetime('now','localtime','-1 hour')");
@@ -78,7 +93,7 @@ function imzCreateOrder(): void {
     // Simpan data pesanan apa adanya (tata letak, teks, fokus foto), tapi angka uang dari server.
     $in['orderNo'] = $orderNo;
     $in['createdAt'] = date('c');
-    $in['product'] = ['size' => 'A4', 'pages' => 40, 'paper' => 'Art Paper 190 gsm', 'cover' => 'Soft Cover', 'binding' => 'Jilid binding', 'unitPrice' => $unit, 'qty' => $qty, 'total' => $total];
+    $in['product'] = ['size' => 'A4', 'pages' => 40, 'paper' => 'Art Carton 190 gsm', 'cover' => 'Soft Cover', 'binding' => 'Jilid binding', 'unitPrice' => $unit, 'qty' => $qty, 'total' => $total];
     $in['customer']['whatsapp'] = $wa;
     if ($isTest) $in['test'] = true; else unset($in['test']);
     unset($in['customer']['address']);   // alamat hanya ada di Mayar
@@ -178,8 +193,18 @@ function imzCheckout(string $orderNo): void {
     if ($missing) jsonResponse(['error' => 'Masih ada foto yang belum terunggah', 'missing' => $missing], 409);
     $info = json_decode((string) $o['order_json'], true);
     if (is_array($info['magCover'] ?? null) && (!imzCoverFile($orderNo, 'render') || !imzCoverFile($orderNo, 'photo'))) jsonResponse(['error' => 'Sampul majalah belum terunggah. Coba kirim lagi.', 'missing' => ['cover']], 409);
+    // Kuota Open PO: pesanan draf baru mengambil slot di sini. Yang sudah menunggu bayar sudah memegang slotnya.
+    // BEGIN IMMEDIATE: dua pembeli yang checkout bersamaan untuk slot terakhir tidak sama-sama lolos.
+    $hold = $o['status'] === 'draf' && empty($info['test']);
+    if ($hold) {
+        imzDb()->exec('BEGIN IMMEDIATE');
+        $no = imzSaleCheck((int) $o['qty'], $orderNo);
+        if ($no) { imzDb()->exec('ROLLBACK'); jsonResponse($no[1], $no[0]); }
+    }
+    // (keluar lebih awal tanpa COMMIT = transaksi dibatalkan otomatis saat koneksi ditutup; belum ada yang ditulis)
     if (!IMAZINE_PAYMENT) {   // pembayaran disembunyikan: album langsung masuk ke tim
         imzMarkSubmitted($orderNo);
+        if ($hold) imzDb()->exec('COMMIT');
         jsonResponse(['orderNo' => $orderNo, 'submitted' => true, 'next' => '/imazine/pesanan/' . $orderNo . '?t=' . $o['token']]);
     }
     if (IMAZINE_MAYAR_URL === '') jsonResponse(['error' => 'Pembayaran belum dikonfigurasi'], 503);
@@ -188,6 +213,7 @@ function imzCheckout(string $orderNo): void {
     $deadline = $o['pay_deadline'] ? (int) $o['pay_deadline'] : time() + (int) IMAZINE_PAY_MINUTES * 60;
     if ($deadline <= time() + 30) jsonResponse(['error' => 'Waktu pembayaran pesanan ini sudah habis. Buat albummu lagi dari awal.'], 410);
     imzDb()->prepare("UPDATE imazine_orders SET status = 'menunggu_bayar', pay_deadline = ?, updated_at = datetime('now','localtime') WHERE order_no = ? AND status IN ('draf','menunggu_bayar')")->execute([$deadline, $orderNo]);
+    if ($hold) imzDb()->exec('COMMIT');
     jsonResponse(['orderNo' => $orderNo, 'payUrl' => imzPayUrl($o), 'qty' => (int) $o['qty'], 'total' => (int) $o['total'], 'payBefore' => $deadline]);
 }
 

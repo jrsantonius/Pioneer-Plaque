@@ -8,9 +8,10 @@
  *   /imazine/admin/pesanan/{no}/foto/{idx}    satu foto asli
  *   /imazine/admin/pesanan/{no}/album         album jadi (sudah diedit pembeli), disimpan sebagai PDF A4
  *   /imazine/admin/pesanan/{no}/cetak/{idx}   satu foto ukuran cetak (dipakai halaman album)
- *   /imazine/admin/unduh?no=IMZ-A,IMZ-B       unduh .zip: album PDF + data penerima per pesanan (dibuat di browser admin)
+ *   /imazine/admin/unduh?no=IMZ-A,IMZ-B       unduh .zip: per pesanan PDF isi, PDF sampul, catatan pengiriman (dibuat di browser admin)
  *   POST /imazine/admin/massal                hapus / tandai status pengiriman untuk beberapa pesanan sekaligus
  *   POST /imazine/admin/pesanan/{no}/pengiriman   ubah status pengiriman satu pesanan
+ *   POST /imazine/admin/batch                 Open PO: ubah kuota, buka / tutup penjualan, mulai batch baru
  *   POST /imazine/admin                       login   |   POST /imazine/admin/keluar   logout
  */
 require_once __DIR__ . '/../includes/imazine.php';
@@ -127,6 +128,9 @@ function imzAdminHead(string $title): void {
     .bulk .btn, .bulk-st { flex:1 1 auto; } .bulk-st .sel { flex:1 1 auto; }
     table.orders .c-date { grid-column:1 / -1; }
   }
+  .batch { margin:16px 0; } .batch h2 { margin:0; font-size:17px; } .batch-acts { margin-top:12px; gap:8px; flex-wrap:wrap; } .batch-acts form { margin:0; display:flex; gap:6px; align-items:center; }
+  .batch .num { padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:#0c0a09; color:var(--ink); width:90px; font-size:16px; }
+  .meter { height:8px; border-radius:99px; background:var(--line); overflow:hidden; margin-top:10px; } .meter span { display:block; height:100%; background:#1f7a4d; }
   @media (pointer:coarse) { .btn { padding:11px 18px; } .filters .pill { padding:7px 14px; } }
 </style></head><body><div class="wrap"><?php
 }
@@ -198,7 +202,29 @@ if ($path === '/imazine/admin/massal' && $method === 'POST') {
     exit;
 }
 
-// ---- unduh .zip (album PDF + data penerima): halaman album yang sama, dalam mode unduh (src/album-pack.js) ----
+// ---- Open PO per batch (meeting 28 Nov 2026): kuota, buka / tutup penjualan, batch baru ----
+if ($path === '/imazine/admin/batch' && $method === 'POST') {
+    $aksi = (string) ($_POST['aksi'] ?? '');
+    $b = imzBatch();
+    if ($aksi === 'kuota') {
+        $q = (int) ($_POST['kuota'] ?? -1);
+        if ($q >= 0 && $q <= 10000) { imzSetSetting('batch_quota', (string) $q); $msg = 'Kuota batch ' . $b['num'] . ' diubah jadi ' . $q . ' album.'; }
+        else $msg = 'Kuota harus angka 0 sampai 10000.';
+    } elseif ($aksi === 'tutup') { imzSetSetting('sale_open', '0'); $msg = 'Penjualan ditutup. Situs tidak menerima pesanan baru.'; }
+    elseif ($aksi === 'buka') { imzSetSetting('sale_open', '1'); $msg = 'Penjualan dibuka.' . ($b['left'] < 1 ? ' Kuota masih penuh, jadi naikkan kuota atau mulai batch baru.' : ''); }
+    elseif ($aksi === 'baru') {
+        $n = $b['num'] + 1;
+        imzSetSetting('batch_num', (string) $n);
+        imzSetSetting('batch_since', (string) time());
+        imzSetSetting('sale_open', '1');
+        $msg = 'Batch ' . $n . ' dimulai. Kuota ' . $b['quota'] . ' album terisi dari nol.';
+    } else $msg = 'Tindakan tidak dikenal.';
+    imzLog('admin.log', date('Y-m-d H:i:s') . ' batch: ' . $aksi . ' -> ' . $msg);
+    header('Location: /imazine/admin?pesan=' . rawurlencode($msg));
+    exit;
+}
+
+// ---- unduh .zip (PDF isi, PDF sampul, catatan pengiriman): halaman album yang sama, dalam mode unduh (src/album-pack.js) ----
 if ($path === '/imazine/admin/unduh') {
     header('Content-Type: text/html; charset=utf-8');
     readfile(__DIR__ . '/imazine-album.html');
@@ -218,7 +244,7 @@ function imzSlipHtml(array $o): string {
       <p class="slip-f"><strong><?= e($sship['name']) ?></strong><?= $sship['phone'] !== '' ? ' &middot; ' . e($sship['phone']) : '' ?><br><?= e($sship['address']) ?><br><?= e($sship['courier']) ?> <?= e($sship['service']) ?></p>
       <?php endif; ?>
       <p class="slip-k">Isi paket</p>
-      <p class="slip-f">Album foto cetak A4, 20 lembar (40 halaman bolak-balik), Art Paper 190 gsm, soft cover, jilid binding &times; <?= (int) $o['qty'] ?><br>Sampul: <?= e((string) $o['cover_name']) ?></p>
+      <p class="slip-f">Album foto cetak A4, 20 lembar (40 halaman bolak-balik), Art Carton 190 gsm, soft cover, jilid binding &times; <?= (int) $o['qty'] ?><br>Sampul: <?= e((string) $o['cover_name']) ?></p>
       <?php if ($o['note']): ?><p class="slip-k">Catatan pembeli</p><p class="slip-f"><?= e($o['note']) ?></p><?php endif; ?>
       <p class="slip-w">Sebelum paket ditutup, pastikan nama dan alamat di label JNE (dari Mayar) sama dengan di atas.</p>
     </section><?php
@@ -444,7 +470,7 @@ if (preg_match('#^/imazine/admin/pesanan/(IMZ-[A-Z0-9]{6})(?:/(data\.json|foto\.
     <?php $allIn = count($photos) >= (int) $o['photo_count']; ?>
     <div class="card" style="margin-bottom:12px">
       <?php if (!empty($json['editedAt'])): ?><p class="muted" style="margin:0 0 8px">Sudah diedit tim <?= (int) ($json['editCount'] ?? 1) ?>&times;, terakhir <?= e(date('d M Y H:i', strtotime((string) $json['editedAt']))) ?>. Versi asli pembeli tersimpan di server (order-asli.json).</p><?php endif; ?>
-      <p style="margin:0 0 10px"><strong>Album jadi (.zip)</strong><br><span class="muted">Isi zip: album PDF A4 (sampul depan, 40 halaman persis seperti yang disusun pembeli, sampul belakang; 300 dpi) dan file data penerima (nomor pesanan, nama, alamat, HP, email). Dibuat di browser ini, jadi pakai Chrome atau Edge di komputer.</span></p>
+      <p style="margin:0 0 10px"><strong>Album jadi (.zip)</strong><br><span class="muted">Isi zip, tiga file terpisah: <b>isi album</b> (PDF A4, 40 halaman persis seperti yang disusun pembeli, tanpa sampul), <b>file cetak sampul</b> (PDF 431 &times; 303 mm: belakang + punggung + depan, bleed 3 mm) dan <b>catatan pengiriman</b> (nomor pesanan, nama, alamat, HP, email). Semua 300 dpi. Dibuat di browser ini, jadi pakai Chrome atau Edge di komputer.</span></p>
       <?php if ($allIn): ?>
         <a class="btn" href="/imazine/admin/unduh?no=<?= e($o['order_no']) ?>" target="_blank">Unduh album (.zip)</a>
         <a class="btn ghost" href="/imazine/admin/pesanan/<?= e($o['order_no']) ?>/album" target="_blank">Lihat album</a>
@@ -492,6 +518,20 @@ imzAdminHead('Pesanan Imazine');
 ?>
 <div class="top"><div><h1>Pesanan Imazine</h1><span class="muted"><?= count($rows) ?> pesanan</span></div>
   <div class="top-acts"><a class="btn" href="/imazine/admin/slip" target="_blank">Cetak slip belum dikemas</a><form method="post" action="/imazine/admin/keluar"><button class="btn ghost" type="submit">Keluar</button></form></div></div>
+<?php $bt = imzBatch(); $pct = $bt['quota'] > 0 ? min(100, round($bt['taken'] * 100 / $bt['quota'])) : 100; ?>
+<section class="card batch" aria-labelledby="batch-h">
+  <div class="batch-top">
+    <div><h2 id="batch-h">Open PO &middot; Batch <?= (int) $bt['num'] ?> <span class="pill <?= $bt['open'] ? 'lunas' : 'draf' ?>"><?= $bt['open'] ? 'Dibuka' : ($bt['manualOpen'] ? 'Penuh' : 'Ditutup') ?></span></h2>
+      <p class="muted" style="margin:4px 0 0"><strong><?= (int) $bt['taken'] ?> dari <?= (int) $bt['quota'] ?> album</strong> terisi (<?= (int) $bt['paid'] ?> lunas<?= $bt['hold'] ? ', ' . (int) $bt['hold'] . ' sedang membayar' : '' ?>) &middot; sisa <?= (int) $bt['left'] ?><?= $bt['since'] ? ' &middot; sejak ' . e(date('d M Y H:i', $bt['since'])) : '' ?></p></div>
+  </div>
+  <div class="meter" role="img" aria-label="<?= (int) $pct ?>% kuota terisi"><span style="width:<?= (int) $pct ?>%"></span></div>
+  <div class="acts batch-acts">
+    <form method="post" action="/imazine/admin/batch"><input type="hidden" name="aksi" value="kuota"><label class="sr" for="b-kuota">Kuota album per batch</label><input id="b-kuota" class="num" name="kuota" type="number" min="0" max="10000" inputmode="numeric" value="<?= (int) $bt['quota'] ?>"> <button class="btn ghost" type="submit">Simpan kuota</button></form>
+    <form method="post" action="/imazine/admin/batch"><?php if ($bt['manualOpen']): ?><button class="btn ghost" type="submit" name="aksi" value="tutup">Tutup penjualan</button><?php else: ?><button class="btn" type="submit" name="aksi" value="buka">Buka penjualan</button><?php endif; ?></form>
+    <form method="post" action="/imazine/admin/batch" onsubmit="return confirm('Mulai Batch <?= (int) $bt['num'] + 1 ?>? Hitungan kuota mulai dari nol lagi. Pesanan batch <?= (int) $bt['num'] ?> tetap ada di daftar.')"><button class="btn ghost" type="submit" name="aksi" value="baru">Mulai batch baru</button></form>
+  </div>
+  <p class="muted" style="margin:8px 0 0;font-size:13px">Yang dihitung: album lunas ditambah album yang sedang dibayar (slotnya ditahan selama batas bayar). Saat kuota habis, tombol pesan di situs tertutup sendiri.</p>
+</section>
 <?php
 $need = imzDb()->query("SELECT * FROM imazine_payments WHERE status = 'perlu_cek' ORDER BY id DESC LIMIT 100")->fetchAll();
 if ($need): ?>

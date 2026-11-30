@@ -647,6 +647,10 @@ textarea.in { resize: vertical; min-height: 92px; }
 .hint { font-size: 13px; line-height: 1.45; color: var(--ink-3); }
 .err { font-size: 13px; line-height: 1.45; color: var(--danger); font-weight: 700; }
 .co-pay { justify-self: start; }
+/* pre-order batch penuh (kuota Open PO) */
+.po-full { margin-top: 14px; max-width: 46ch; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line, rgba(255,255,255,.18)); font-size: 14px; line-height: 1.45; }
+.co-full { margin: 0; }
+[data-start]:disabled { opacity: .55; cursor: not-allowed; }
 .co-safe { margin-top: -8px; max-width: 62ch; }
 .co-sum { display: grid; gap: 18px; padding: clamp(18px, 3vw, 24px); border-radius: var(--r); background: var(--page); border: 1px solid var(--line); position: sticky; top: calc(var(--top-h) + 16px); }
 .co-item { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -1155,7 +1159,7 @@ html.pay [data-nopay]{display:none!important}
 <section class="view scene-dark" data-view="home">
   <div class="hero wrap">
     <div class="hero-copy">
-      <p class="eyebrow" data-reveal>Printed photo album · A4 · 40 pages · Art Paper 190 gsm</p>
+      <p class="eyebrow" data-reveal>Printed photo album · A4 · 40 pages · Art Carton 190 gsm</p>
       <h1 class="hero-h nw" data-reveal style="--rd:1">Imazine is a customizable magazine you design yourself.</h1>
       <p class="lede nw" data-reveal style="--rd:2">It takes no more than 10 minutes.</p>
       <ul class="facts" data-reveal style="--rd:2">
@@ -1164,12 +1168,13 @@ html.pay [data-nopay]{display:none!important}
         <li data-pay><b>40 pages</b> A4</li>
         <li>No account needed</li>
         <li data-pay>Pay once, no deposit</li>
-        <li data-nopay>Art Paper 190 gsm · Soft cover</li>
+        <li data-nopay>Art Carton 190 gsm · Soft cover</li>
       </ul>
       <div class="hero-cta" data-reveal style="--rd:3">
         <button class="btn btn-warm btn-lg" type="button" data-start>Make an album</button>
         <a class="btn btn-line btn-lg" href="#cara-kerja">How it works</a>
       </div>
+      <p class="po-full" id="po-full" role="status" hidden>This batch’s pre-order is full. We’re printing these albums now, and the next batch opens soon.</p>
     </div>
     <div class="hero-stage" id="hero-stage" data-reveal style="--rd:2">
       <div class="mag-stack" id="mag-stack">
@@ -1237,7 +1242,7 @@ html.pay [data-nopay]{display:none!important}
       <dl class="price-spec">
         <div><dt>Size</dt><dd>A4, 21 × 29,7 cm</dd></div>
         <div><dt>Pages</dt><dd>20 sheets (40 pages, printed on both sides)</dd></div>
-        <div><dt>Paper</dt><dd>Art Paper 190 gsm. Thick and sturdy, not thin like magazine paper</dd></div>
+        <div><dt>Paper</dt><dd>Art Carton 190 gsm. Thick and sturdy, not thin like magazine paper</dd></div>
         <div><dt>Cover</dt><dd>Soft cover</dd></div>
         <div><dt>Binding</dt><dd>Bound with binding</dd></div>
         <div data-pay><dt>Payment and shipping</dt><dd>Paid in full, once, after you’ve seen the preview. No deposit. JNE shipping is calculated from your address at checkout</dd></div>
@@ -1254,7 +1259,7 @@ html.pay [data-nopay]{display:none!important}
       <details><summary>Can I choose which part of a photo shows?</summary><p>Yes. Double-click the photo (or press Adjust photo), then drag it inside its frame until the part you want is showing, or zoom in if you need to.</p></details>
       <details data-nopay><summary>What happens after I send my album?</summary><p>Your album and all your original photos go straight to our team. We’ll message you on WhatsApp to confirm the order, your address, and delivery.</p></details>
       <details data-pay><summary>How do I pay?</summary><p>After the preview, you pay in full, with no deposit. You fill in your name, phone, address, and JNE shipping in the payment form. Your email is filled in for you.</p></details>
-      <details><summary>What are the paper and cover like?</summary><p>The pages are printed on Art Paper 190 gsm, thick enough that they feel sturdy and photos don’t show through to the other side. The cover is soft cover and the album is bound with binding. It’s A4, 20 sheets (40 pages, printed on both sides).</p></details>
+      <details><summary>What are the paper and cover like?</summary><p>The pages are printed on Art Carton 190 gsm, thick enough that they feel sturdy and photos don’t show through to the other side. The cover is soft cover and the album is bound with binding. It’s A4, 20 sheets (40 pages, printed on both sides).</p></details>
       <details><summary>Will the printed colors match my screen exactly?</summary><p>Close, but never exactly. A screen gives off light while paper reflects it, so prints usually come out a little darker and softer. If a photo already looks dark on screen, brighten it before you upload.</p></details>
       <details><summary>Can I use photos from WhatsApp or screenshots?</summary><p>Yes, but they won’t be as sharp. WhatsApp shrinks photos when they’re sent, and screenshots are low resolution, so they can look blurry at A4 size. If you can, use the original files from your gallery or camera.</p></details>
       <details><summary>Which photo formats work?</summary><p>JPG, PNG, WEBP, and HEIC (the usual iPhone format), in any browser. HEIC photos are turned into high-quality JPEG on your device before they’re sent to us.</p></details>
@@ -1456,6 +1461,7 @@ html.pay [data-nopay]{display:none!important}
           <label class="fld-l" for="f-note">Note for the print team <span class="opt">(optional)</span></label>
           <textarea class="in" id="f-note" name="note" rows="3" maxlength="300"></textarea>
         </div>
+        <p class="po-full co-full" id="co-full" role="status" hidden>This batch’s pre-order is full, so we can’t take new orders right now. Your album stays saved on this device for 1 hour.</p>
         <button class="btn btn-warm btn-lg co-pay" type="submit" id="co-pay">Continue to payment</button>
         <p class="hint co-safe" data-nopay>When you press the button, we receive your album and all your original photos. Please keep this page open until the upload finishes.</p>
         <p class="hint co-safe" data-pay>You haven’t paid anything yet. After you press the button, your photos upload and the payment form opens on this page with these details already filled in. Complete the payment within <span id="pay-min">2 hours</span>. After that, unpaid orders are deleted and you’ll need to make your album again.</p>
@@ -1544,7 +1550,7 @@ var I18N_ID = {
 "Arrange": "Edit",
 "Order": "Pesan",
 "Make an album": "Buat album",
-"Printed photo album · A4 · 40 pages · Art Paper 190 gsm": "Album foto cetak · A4 · 40 halaman · Art Paper 190 gsm",
+"Printed photo album · A4 · 40 pages · Art Carton 190 gsm": "Album foto cetak · A4 · 40 halaman · Art Carton 190 gsm",
 "Imazine is a customizable magazine you design yourself.": "Imazine adalah majalah yang dapat kamu rancang sendiri.",
 "It takes no more than 10 minutes.": "Kamu dapat membuatnya dalam waktu kurang dari 10 menit.",
 "This one’s a keeper.": "Yang satu ini layak disimpan.",
@@ -1573,9 +1579,9 @@ var I18N_ID = {
 "20 sheets (40 pages, printed on both sides)": "20 lembar (40 halaman, cetak bolak-balik)",
 "20 sheets, 40 pages": "20 lembar, 40 halaman",
 "· 20 sheets, 40 pages": "· 20 lembar, 40 halaman",
-"Art Paper 190 gsm · Soft cover": "Art Paper 190 gsm · Soft cover",
+"Art Carton 190 gsm · Soft cover": "Art Carton 190 gsm · Soft cover",
 "Paper": "Kertas",
-"Art Paper 190 gsm. Thick and sturdy, not thin like magazine paper": "Art Paper 190 gsm. Tebal dan kokoh, tidak setipis kertas majalah",
+"Art Carton 190 gsm. Thick and sturdy, not thin like magazine paper": "Art Carton 190 gsm. Tebal dan kokoh, tidak setipis kertas majalah",
 "Cover": "Cover",
 "Soft cover": "Soft cover",
 "Binding": "Jilid",
@@ -1595,7 +1601,7 @@ var I18N_ID = {
 "How do I pay?": "Bagaimana cara membayarnya?",
 "After the preview, you pay in full, with no deposit. You fill in your name, phone, address, and JNE shipping in the payment form. Your email is filled in for you.": "Setelah melihat preview, kamu membayar lunas, tanpa DP. Nama, nomor ponsel, alamat, dan ongkos kirim JNE diisi di form pembayaran. Emailmu sudah terisi otomatis.",
 "What are the paper and cover like?": "Seperti apa kertas dan cover-nya?",
-"The pages are printed on Art Paper 190 gsm, thick enough that they feel sturdy and photos don’t show through to the other side. The cover is soft cover and the album is bound with binding. It’s A4, 20 sheets (40 pages, printed on both sides).": "Halaman dicetak di atas Art Paper 190 gsm, cukup tebal sehingga terasa kokoh dan foto tidak tembus ke halaman sebaliknya. Cover-nya soft cover dan album dijilid binding. Ukurannya A4, 20 lembar (40 halaman, cetak bolak-balik).",
+"The pages are printed on Art Carton 190 gsm, thick enough that they feel sturdy and photos don’t show through to the other side. The cover is soft cover and the album is bound with binding. It’s A4, 20 sheets (40 pages, printed on both sides).": "Halaman dicetak di atas Art Carton 190 gsm, cukup tebal sehingga terasa kokoh dan foto tidak tembus ke halaman sebaliknya. Cover-nya soft cover dan album dijilid binding. Ukurannya A4, 20 lembar (40 halaman, cetak bolak-balik).",
 "Will the printed colors match my screen exactly?": "Apakah warna cetak akan sama persis dengan di layar?",
 "Close, but never exactly. A screen gives off light while paper reflects it, so prints usually come out a little darker and softer. If a photo already looks dark on screen, brighten it before you upload.": "Mendekati, tetapi tidak akan sama persis. Layar memancarkan cahaya, sedangkan kertas memantulkannya, sehingga hasil cetak biasanya sedikit lebih gelap dan lembut. Jika foto sudah tampak gelap di layar, cerahkan sebelum di-upload.",
 "Can I use photos from WhatsApp or screenshots?": "Apakah foto dari WhatsApp atau screenshot dapat digunakan?",
@@ -1711,6 +1717,11 @@ var I18N_ID = {
 "Go home": "Ke beranda",
 "Stay here": "Tetap di sini",
 "Continue your album": "Lanjutkan album",
+"Pre-order is full": "Pre-order penuh",
+"This batch’s pre-order is full. We’re printing these albums now, and the next batch opens soon.": "Pre-order batch ini sudah penuh. Albumnya sedang kami cetak, dan batch berikutnya segera dibuka.",
+"This batch’s pre-order is full, so we can’t take new orders right now. Your album stays saved on this device for 1 hour.": "Pre-order batch ini sudah penuh, jadi saat ini kami belum bisa menerima pesanan baru. Albummu tetap tersimpan di perangkat ini selama 1 jam.",
+"This batch’s pre-order just filled up, so we can’t take your order. Your album stays saved on this device for 1 hour.": "Pre-order batch ini baru saja penuh, jadi pesananmu belum bisa kami terima. Albummu tetap tersimpan di perangkat ini selama 1 jam.",
+"Only {n} albums are left in this batch. Lower the number of albums and send again.": "Sisa kuota batch ini tinggal {n} album. Kurangi jumlah albumnya, lalu kirim lagi.",
 "Change the layout": "Ganti tema atau layout",
 "photos placed": "foto terpasang",
 "See preview": "Lihat preview",
@@ -1981,7 +1992,7 @@ var I18N_ID = {
 "{n} photos placed across 40 pages": "{n} foto terpasang di 40 halaman",
 "{n} text boxes are still empty and won’t be printed.": "{n} kotak teks masih kosong dan tidak akan dicetak.",
 "{name} layout": "Layout {name}",
-"A4 · 20 sheets, 40 pages · Art Paper 190 gsm · Soft cover · Binding · {n} photos": "A4 · 20 lembar, 40 halaman · Art Paper 190 gsm · Soft cover · Jilid binding · {n} foto",
+"A4 · 20 sheets, 40 pages · Art Carton 190 gsm · Soft cover · Binding · {n} photos": "A4 · 20 lembar, 40 halaman · Art Carton 190 gsm · Soft cover · Jilid binding · {n} foto",
 "Photo {n}": "Foto {n}",
 "Photo {n} didn’t upload. Your photos are still safe here, so please try sending again.": "Foto {n} belum berhasil di-upload. Fotomu masih aman di sini, silakan coba kirim lagi.",
 "Your album needs at least {min} different photos. You have {n} now, so add {m} more.": "Albummu memerlukan minimal {min} foto yang berbeda. Saat ini ada {n}, tambahkan {m} lagi.",
@@ -2249,6 +2260,36 @@ function pct(v, base) { return (v / base * 100).toFixed(3) + '%'; }
 /* Placeholder wording follows the casing the template asked for. */
 function tokenHint(tk) { return tk.hint ? t(tk.hint) : t(tk.up ? 'TEXT' : 'text'); }
 
+/* Teks isian (judul, sub judul, teks tambahan) tidak boleh menimpa foto (masukan uji 30 Nov 2026: "EDWIN & ANGGUN"
+   melewati foto dan tidak bisa di-enter). Lebarnya dibatasi sampai tepi bingkai foto terdekat di baris yang sama, atau
+   sampai tepi halaman; teks yang lebih panjang turun ke baris berikutnya. Bila satu kata pun tidak muat, ukuran hurufnya
+   dikecilkan sampai kata itu muat (paling kecil 55% ukuran yang dipilih). Badge dan teks miring tetap satu baris.
+   Satuan halaman: 1000 = lebar. */
+var TX_EDGE = 50, TX_GAP = 22, txCv = null;
+function textRoom(album, pi, x, y, s, a) {
+  var P = album.tpl.pages[pi], lo = TX_EDGE, hi = 1000 - TX_EDGE, top = y - 0.85 * s, bot = y + 0.25 * s;
+  P.ph.forEach(function (g0, k) {
+    var g = slotGeo(album, pi, k), gl = g[0], gr = g[0] + g[2];
+    if (g[1] >= bot || g[1] + g[3] <= top) return;   /* foto tidak sebaris dengan teks */
+    if (gl <= x && x <= gr) { lo = Math.max(lo, gl + TX_GAP); hi = Math.min(hi, gr - TX_GAP); }   /* teks di atas foto: tetap di dalam foto itu */
+    else if (gl > x) hi = Math.min(hi, gl - TX_GAP);
+    else lo = Math.max(lo, gr + TX_GAP);
+  });
+  var room = a === 'c' ? 2 * Math.min(x - lo, hi - x) : a === 'r' ? x - lo : hi - x;
+  return Math.max(room, 3 * s);
+}
+function textWidth(str, ST, sp) {   /* lebar dalam satuan halaman */
+  if (!txCv) txCv = document.createElement('canvas').getContext('2d');
+  txCv.font = (ST.i ? 'italic ' : '') + (ST.b ? 700 : 400) + ' 100px ' + FONT[ST.f];
+  if (ST.up) str = str.toUpperCase();
+  return (txCv.measureText(str).width + (sp ? 28 * str.length : 0)) / 100 * ST.s;
+}
+function fitSize(str, ST, room, sp) {
+  var wide = 0;
+  str.split(/\s+/).forEach(function (w) { if (w) wide = Math.max(wide, textWidth(w, ST, sp)); });
+  return wide > room ? Math.max(ST.s * room / wide * 0.98, ST.s * 0.55) : ST.s;
+}
+
 /* Keterangan foto hanya berisi apa yang ditulis pembeli. Tanggal dari file foto TIDAK diisikan otomatis (review 18 Nov 2026):
    tanggal di file bisa saja tanggal unduh, edit, atau pindah, bukan tanggal foto diambil. Pembeli bisa memakainya lewat tombol. */
 var CAP_HINT = 'Write a date here';   /* placeholder; t(CAP_HINT) where it is shown */
@@ -2403,6 +2444,8 @@ function renderPage(album, pi, mode) {
   });
 
   /* template texts */
+  var badged = {};
+  P.ly.forEach(function (L) { if (Array.isArray(L)) L.forEach(function (sh) { if (sh.t != null) badged[sh.t] = 1; }); });
   P.tx.forEach(function (t, i) {
     var val = st.tx[i];
     var isToken = t.k === 'e';
@@ -2414,8 +2457,17 @@ function renderPage(album, pi, mode) {
     var e = h('div', 'tx' + (t.a === 'c' ? ' tx-c' : t.a === 'r' ? ' tx-r' : '') + (t.sp ? ' tx-sp' : '') + (ST.up ? ' tx-up' : '') + (shown ? '' : ' is-empty'));
     if (edit) e.dataset.tx = i;
     var mt = textMove(st, 'tx' + i);
+    var fit = isToken && !t.r && !badged[i], room = 0;
+    if (fit) {
+      room = textRoom(album, pi, t.x + mt[0], t.y + mt[1], ST.s, t.a);
+      if (shown) ST.s = fitSize((t.pre || '') + shown + (t.post || ''), ST, room, t.sp);
+    }
     var css = 'left:' + pct(t.x + mt[0], 1000) + ';top:' + pct(t.y - 0.847 * ST.s + mt[1], PAGE_H) + ';' + styleCss(ST);
     if (t.r) css += ';transform:rotate(' + t.r + 'deg)';
+    if (fit) {
+      css += ';white-space:pre-wrap;overflow-wrap:break-word;width:max-content;line-height:1.08;max-width:' + pct(room, 1000) + (t.a === 'c' ? ';text-align:center' : t.a === 'r' ? ';text-align:right' : '');
+      if (edit) e.dataset.fs = ST.s;
+    }
     e.style.cssText = css;
     if (t.pre && (shown || !asView)) e.appendChild(h('span', 'tx-fix', t.pre));
     e.appendChild(h('span', 'tx-v', shown || (!asView ? tokenHint(t) : '')));
@@ -3796,7 +3848,10 @@ function pvSpread(album) {
 function drawHome() {
   $$('.theme').forEach(function (b) {
     var id = b.dataset.theme, cat = catOf(id), box = $('[data-spread]', b);
-    b.addEventListener('click', function () { carry($('.theme-cover', b)); pickCat(id); });
+    b.addEventListener('click', function () {
+      if (SALE_OPEN === false && !S.album) return toast('This batch’s pre-order is full. We’re printing these albums now, and the next batch opens soon.');
+      carry($('.theme-cover', b)); pickCat(id);
+    });
     var paint = function () {
       var album = newAlbum(cat.layouts[0], pvPhotos(id)), sp = pvSpread(album), k = 0;
       sp.forEach(function (pi) { album.pages[pi].slots.forEach(function (s, si) { setSlot(album, pi, si, k++ % album.photos.length); }); });
@@ -3818,7 +3873,11 @@ function startFlow() {
   if (S.view !== 'home') return go('home', null, function () { requestAnimationFrame(function () { toThemes(true); }); });
   toThemes();
 }
-function labelStart() { $$('[data-start]').forEach(function (b) { b.textContent = S.album ? 'Continue your album' : 'Make an album'; }); }
+/* Pre-order batch penuh / ditutup (SALE_OPEN false): tombol mulai mati, kecuali album yang sudah ada (draf) tetap bisa dibuka. */
+function labelStart() {
+  var full = SALE_OPEN === false && !S.album;
+  $$('[data-start]').forEach(function (b) { b.textContent = S.album ? 'Continue your album' : full ? 'Pre-order is full' : 'Make an album'; b.disabled = full; });
+}
 function pickCat(id) {
   if (S.cat !== id) { var same = S.album && S.album.cat === id; S.cat = id; S.layout = same ? S.album.tpl.id : null; S.cover = same && S.album.cover ? S.album.cover : HOME_COVER[id] || 'mag-segar'; }
   S.step = 'sampul';
@@ -5032,8 +5091,8 @@ $('#slot-size').addEventListener('click', function () {
 
 /* Teks di halaman bisa digeser bebas dengan mouse/jari (24 Nov 2026). Ketuk tanpa menggeser = mengetik. */
 var tmove = null, tmoved = false;
-function textBase(p, t, i) {
-  var P = S.album.tpl.pages[p], sz = t === 'pa' ? 0 : textStyle(S.album, p, t, i).s;   /* garis dasar ikut ukuran huruf yang dipilih */
+function textBase(p, t, i, el) {
+  var P = S.album.tpl.pages[p], sz = t === 'pa' ? 0 : el && el.dataset.fs ? +el.dataset.fs : textStyle(S.album, p, t, i).s;   /* garis dasar ikut ukuran huruf yang tampil (bisa dikecilkan agar muat) */
   if (t === 'tx') return [P.tx[i].x, P.tx[i].y - 0.847 * sz];
   if (t === 'pa') return [P.pa[i].x, P.pa[i].y];
   return [P.cp[i].x, P.cp[i].y - 0.847 * sz];
@@ -5049,7 +5108,7 @@ $('#spread').addEventListener('pointerdown', function (e) {
   var pg = el.closest('.pg'), t = el.dataset.tx != null ? 'tx' : el.dataset.pa != null ? 'pa' : 'cp', i = +el.dataset[t], p = +pg.dataset.p;
   var st = S.album.pages[p], key = t + i;
   tmoved = false;
-  tmove = { el: el, p: p, t: t, i: i, key: key, id: e.pointerId, x0: e.clientX, y0: e.clientY, m0: textMove(st, key), base: textBase(p, t, i), w: pg.offsetWidth, h: pg.offsetHeight, on: false };
+  tmove = { el: el, p: p, t: t, i: i, key: key, id: e.pointerId, x0: e.clientX, y0: e.clientY, m0: textMove(st, key), base: textBase(p, t, i, el), w: pg.offsetWidth, h: pg.offsetHeight, on: false };
 }, true);
 $('#spread').addEventListener('pointermove', function (e) {
   if (!tmove || e.pointerId !== tmove.id) return;
@@ -5617,6 +5676,17 @@ function applyPay() {
   if (S.view === 'checkout' && S.album) drawCheckout();
 }
 var cfgLoaded = false, MIN_PHOTOS = 20, MAX_PHOTOS = 240, PAY_MIN = 120;   /* nilai asli dari server: /api/imazine/config */
+/* Open PO per batch (meeting 28 Nov 2026, kuota 100 album): server menutup penjualan saat kuota habis atau ditutup tim.
+   SALE_LEFT = sisa album di batch ini, membatasi jumlah album di checkout. Server tetap memeriksa ulang saat pesanan dibuat. */
+var SALE_OPEN = true, SALE_LEFT = 20;
+function qtyMax() { return Math.max(1, Math.min(20, SALE_LEFT)); }
+function applySale(open, left) {
+  SALE_OPEN = open; if (typeof left === 'number') SALE_LEFT = left;
+  document.documentElement.classList.toggle('sold-out', !open);
+  $('#po-full').hidden = open;
+  labelStart();
+  if (S.view === 'checkout' && S.album) drawCheckout();
+}
 function payMinText() { return PAY_MIN % 60 ? t('{n} minutes', { n: PAY_MIN }) : t('{n} hours', { n: PAY_MIN / 60 }); }
 /* Bahasa diganti (tombol EN/ID di beranda): teks yang dirakit dengan t() digambar ulang; teks biasa sudah diurus i18n.js. */
 function onLang() {
@@ -5643,6 +5713,7 @@ function loadConfig() {
     if (c.minPhotos > 0) MIN_PHOTOS = c.minPhotos;
     if (c.maxPhotos >= MIN_PHOTOS) MAX_PHOTOS = c.maxPhotos;
     if (c.payMinutes > 0) { PAY_MIN = c.payMinutes; var pm = $('#pay-min'); if (pm) pm.textContent = payMinText(); }
+    if (c.sale && typeof c.sale.open === 'boolean') applySale(c.sale.open, c.sale.left);
     if (S.view === 'checkout' && S.album) drawCheckout();
   }).catch(function () { /* tanpa server: pakai angka bawaan */ });
 }
@@ -5652,17 +5723,20 @@ function drawCheckout() {
   var cv = curCover(), co = $('#co-cover'); co.textContent = ''; co.appendChild(coverArt(cat, cv, 'Cover ' + cv.name));
   $('#co-name').textContent = cv.name;
   $('#co-spec-a').textContent = _t('{name} layout', { name: LAYOUTS[S.layout].name });
-  $('#co-spec-b').textContent = _t('A4 · 20 sheets, 40 pages · Art Paper 190 gsm · Soft cover · Binding · {n} photos', { n: t.filled });
-  $('#qty-n').textContent = S.qty; $('#qty-dn').disabled = S.qty <= 1; $('#qty-up').disabled = S.qty >= 20;
+  $('#co-spec-b').textContent = _t('A4 · 20 sheets, 40 pages · Art Carton 190 gsm · Soft cover · Binding · {n} photos', { n: t.filled });
+  if (S.qty > qtyMax()) { S.qty = qtyMax(); subState = null; total = PRICE * S.qty; }
+  $('#qty-n').textContent = S.qty; $('#qty-dn').disabled = S.qty <= 1; $('#qty-up').disabled = S.qty >= qtyMax();
   var st = $('#sum-total'); st.textContent = '';
   if (PRICE_NORMAL > PRICE) { var was = document.createElement('s'); was.className = 'sum-was'; was.textContent = rupiah(PRICE_NORMAL * S.qty); st.appendChild(was); st.appendChild(document.createTextNode(' ')); }
   st.appendChild(document.createTextNode(rupiah(total)));
   $('#co-pay').textContent = PAY ? 'Continue to payment' : 'Send album';
+  $('#co-full').hidden = SALE_OPEN !== false;
+  if (!sending) $('#co-pay').disabled = SALE_OPEN === false;
 }
 /* Mengubah isian setelah percobaan gagal berarti pesanan di server sudah tidak sesuai: mulai pesanan baru. */
 $('#co-form').addEventListener('input', function () { subState = null; });
 $('#qty-dn').addEventListener('click', function () { S.qty = clamp(S.qty - 1, 1, 20); subState = null; drawCheckout(); });
-$('#qty-up').addEventListener('click', function () { S.qty = clamp(S.qty + 1, 1, 20); subState = null; drawCheckout(); });
+$('#qty-up').addEventListener('click', function () { S.qty = clamp(S.qty + 1, 1, qtyMax()); subState = null; drawCheckout(); });
 $('#co-back').addEventListener('click', function () { subState = null; go('preview', 'pv-h'); });
 var RULES = {
   name: function (v) { return v.trim().length >= 2 ? '' : 'Please write your name first.'; },
@@ -5757,14 +5831,23 @@ function magOrderInfo(cat) {
   return { style: cv.mag, photoName: m.photo ? m.photo.name : null, original: m.photo ? { width: m.photo.ow, height: m.photo.oh } : null, enhanced: m.photo ? { width: m.photo.w, height: m.photo.h } : null,
            focusX: +m.fx.toFixed(3), focusY: +m.fy.toFixed(3), zoom: +m.z.toFixed(2), texts: texts, moves: (m.moves && m.moves[cv.mag]) || {}, render: { width: MAG_W, height: Math.round(MAG_W * MAG_RATIO) }, sample: m.photo ? undefined : true };
 }
+/* Server menolak karena kuota batch: perbarui tombol dan jumlah album, lalu beri pesan yang jelas. */
+function saleError(j) {
+  if (!j || typeof j.left !== 'number') return '';
+  applySale(!j.soldOut, j.left);
+  return j.soldOut ? t('This batch’s pre-order just filled up, so we can’t take your order. Your album stays saved on this device for 1 hour.')
+                   : t('Only {n} albums are left in this batch. Lower the number of albums and send again.', { n: j.left });
+}
+var sending = false;
 async function sendOrder(order, used) {
   var title = $('#busy-t'), old = title.textContent, leaving = false;
+  sending = true;
   try {
     title.textContent = 'Sending your order…'; busy(true, 0, 0);
     if (!subState) {
       var r = await fetch('/api/imazine/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(order) });
       var j = await apiJson(r);
-      if (!r.ok) throw new Error(j.error || 'Your album wasn’t sent. Your photos are still safe here, so please try again.');
+      if (!r.ok) throw new Error(saleError(j) || j.error || 'Your album wasn’t sent. Your photos are still safe here, so please try again.');
       subState = { orderNo: j.orderNo, token: j.token, up: {}, used: used };
     }
     var n = subState.used ? subState.used.length : S.photos.length, done = Object.keys(subState.up).length, next = 0, fail = null;
@@ -5796,6 +5879,7 @@ async function sendOrder(order, used) {
       leaving = true; allowUnload = true; title.textContent = 'Album sent!'; await draftClear();
       window.location.assign(j2.next); return;
     }
+    if (!r2.ok && saleError(j2)) { subState = null; throw new Error(saleError(j2)); }   /* pesanan draf di server dibiarkan, terhapus sendiri */
     if (!r2.ok || !j2.payUrl) throw new Error(j2.missing ? 'Some photos didn’t upload. Please try sending again.' : (j2.error || 'We couldn’t create the payment link. Please try again in a moment.'));
     try { localStorage.setItem('imz_last', JSON.stringify({ no: subState.orderNo, t: subState.token })); } catch (e) { /* tanpa localStorage */ }
     leaving = true; allowUnload = true; await draftClear();
@@ -5806,7 +5890,8 @@ async function sendOrder(order, used) {
     toast((e && e.message && !/Failed to fetch|NetworkError|Load failed/i.test(e.message)) ? e.message : 'The connection dropped. Your photos aren’t lost, so please try sending again.');
   } finally {
     if (!leaving) { title.textContent = old; busy(false); }
-    $('#co-pay').disabled = leaving;
+    sending = false;
+    $('#co-pay').disabled = leaving || SALE_OPEN === false;
   }
 }
 /* ---------- bayar di dalam Imazine (25 Nov 2026) ----------
@@ -5869,7 +5954,7 @@ $('#co-form').addEventListener('submit', function (e) {
       email: $('#f-mail').value.trim(), note: $('#f-note').value.trim(),
       name: $('#f-name').value.trim(), whatsapp: $('#f-wa').value.trim()
     },
-    product: { size: 'A4', pages: 40, paper: 'Art Paper 190 gsm', cover: 'Soft Cover', binding: 'Jilid binding', qty: S.qty },
+    product: { size: 'A4', pages: 40, paper: 'Art Carton 190 gsm', cover: 'Soft Cover', binding: 'Jilid binding', qty: S.qty },
     category: cat.id, cover: curCover().id, coverName: curCover().name, template: S.layout,
     magCover: curCover().mag ? magOrderInfo(cat) : undefined,
     photos: used.map(function (old, i) { var p = S.photos[old]; return { id: i, file: p.name, width: p.w, height: p.h, date: p.date ? p.date.toISOString().slice(0, 10) : null, sample: p.sample ? true : undefined }; }),

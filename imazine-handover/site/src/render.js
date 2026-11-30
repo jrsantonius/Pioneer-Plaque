@@ -38,6 +38,36 @@ function pct(v, base) { return (v / base * 100).toFixed(3) + '%'; }
 /* Placeholder wording follows the casing the template asked for. */
 function tokenHint(tk) { return tk.hint ? t(tk.hint) : t(tk.up ? 'TEXT' : 'text'); }
 
+/* Teks isian (judul, sub judul, teks tambahan) tidak boleh menimpa foto (masukan uji 30 Nov 2026: "EDWIN & ANGGUN"
+   melewati foto dan tidak bisa di-enter). Lebarnya dibatasi sampai tepi bingkai foto terdekat di baris yang sama, atau
+   sampai tepi halaman; teks yang lebih panjang turun ke baris berikutnya. Bila satu kata pun tidak muat, ukuran hurufnya
+   dikecilkan sampai kata itu muat (paling kecil 55% ukuran yang dipilih). Badge dan teks miring tetap satu baris.
+   Satuan halaman: 1000 = lebar. */
+var TX_EDGE = 50, TX_GAP = 22, txCv = null;
+function textRoom(album, pi, x, y, s, a) {
+  var P = album.tpl.pages[pi], lo = TX_EDGE, hi = 1000 - TX_EDGE, top = y - 0.85 * s, bot = y + 0.25 * s;
+  P.ph.forEach(function (g0, k) {
+    var g = slotGeo(album, pi, k), gl = g[0], gr = g[0] + g[2];
+    if (g[1] >= bot || g[1] + g[3] <= top) return;   /* foto tidak sebaris dengan teks */
+    if (gl <= x && x <= gr) { lo = Math.max(lo, gl + TX_GAP); hi = Math.min(hi, gr - TX_GAP); }   /* teks di atas foto: tetap di dalam foto itu */
+    else if (gl > x) hi = Math.min(hi, gl - TX_GAP);
+    else lo = Math.max(lo, gr + TX_GAP);
+  });
+  var room = a === 'c' ? 2 * Math.min(x - lo, hi - x) : a === 'r' ? x - lo : hi - x;
+  return Math.max(room, 3 * s);
+}
+function textWidth(str, ST, sp) {   /* lebar dalam satuan halaman */
+  if (!txCv) txCv = document.createElement('canvas').getContext('2d');
+  txCv.font = (ST.i ? 'italic ' : '') + (ST.b ? 700 : 400) + ' 100px ' + FONT[ST.f];
+  if (ST.up) str = str.toUpperCase();
+  return (txCv.measureText(str).width + (sp ? 28 * str.length : 0)) / 100 * ST.s;
+}
+function fitSize(str, ST, room, sp) {
+  var wide = 0;
+  str.split(/\s+/).forEach(function (w) { if (w) wide = Math.max(wide, textWidth(w, ST, sp)); });
+  return wide > room ? Math.max(ST.s * room / wide * 0.98, ST.s * 0.55) : ST.s;
+}
+
 /* Keterangan foto hanya berisi apa yang ditulis pembeli. Tanggal dari file foto TIDAK diisikan otomatis (review 18 Nov 2026):
    tanggal di file bisa saja tanggal unduh, edit, atau pindah, bukan tanggal foto diambil. Pembeli bisa memakainya lewat tombol. */
 var CAP_HINT = 'Write a date here';   /* placeholder; t(CAP_HINT) where it is shown */
@@ -192,6 +222,8 @@ function renderPage(album, pi, mode) {
   });
 
   /* template texts */
+  var badged = {};
+  P.ly.forEach(function (L) { if (Array.isArray(L)) L.forEach(function (sh) { if (sh.t != null) badged[sh.t] = 1; }); });
   P.tx.forEach(function (t, i) {
     var val = st.tx[i];
     var isToken = t.k === 'e';
@@ -203,8 +235,17 @@ function renderPage(album, pi, mode) {
     var e = h('div', 'tx' + (t.a === 'c' ? ' tx-c' : t.a === 'r' ? ' tx-r' : '') + (t.sp ? ' tx-sp' : '') + (ST.up ? ' tx-up' : '') + (shown ? '' : ' is-empty'));
     if (edit) e.dataset.tx = i;
     var mt = textMove(st, 'tx' + i);
+    var fit = isToken && !t.r && !badged[i], room = 0;
+    if (fit) {
+      room = textRoom(album, pi, t.x + mt[0], t.y + mt[1], ST.s, t.a);
+      if (shown) ST.s = fitSize((t.pre || '') + shown + (t.post || ''), ST, room, t.sp);
+    }
     var css = 'left:' + pct(t.x + mt[0], 1000) + ';top:' + pct(t.y - 0.847 * ST.s + mt[1], PAGE_H) + ';' + styleCss(ST);
     if (t.r) css += ';transform:rotate(' + t.r + 'deg)';
+    if (fit) {
+      css += ';white-space:pre-wrap;overflow-wrap:break-word;width:max-content;line-height:1.08;max-width:' + pct(room, 1000) + (t.a === 'c' ? ';text-align:center' : t.a === 'r' ? ';text-align:right' : '');
+      if (edit) e.dataset.fs = ST.s;
+    }
     e.style.cssText = css;
     if (t.pre && (shown || !asView)) e.appendChild(h('span', 'tx-fix', t.pre));
     e.appendChild(h('span', 'tx-v', shown || (!asView ? tokenHint(t) : '')));
