@@ -700,6 +700,17 @@ body[data-view="studio"] .toast, body[data-view="preview"] .toast { bottom: auto
 .busy-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .busy-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width var(--d-2) var(--ease); }
 .busy-s { font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+/* kemajuan terlihat hidup (30 Nov 2026): persen, kilau berjalan di bar, dan bar bolak-balik saat jumlahnya belum diketahui */
+.busy-pc { font: 600 15px/1 var(--font-ui); color: var(--ink); min-height: 15px; }
+.busy-pc:empty { display: none; }
+.busy:not(.is-count) .busy-s { display: none; }
+.busy-bar { position: relative; }
+.busy-bar i { position: relative; overflow: hidden; }
+.busy-bar i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent); transform: translateX(-100%); animation: busy-sh 1.2s linear infinite; }
+.busy:not(.is-count) .busy-bar i { width: 34% !important; animation: busy-ind 1.4s ease-in-out infinite alternate; }
+@keyframes busy-sh { to { transform: translateX(100%); } }
+@keyframes busy-ind { from { margin-left: 0; } to { margin-left: 66%; } }
+@media (prefers-reduced-motion: reduce) { .busy-bar i::after, .busy:not(.is-count) .busy-bar i { animation: none; } }
 
 /* ---------- responsive ---------- */
 @media (max-width: 999px) {

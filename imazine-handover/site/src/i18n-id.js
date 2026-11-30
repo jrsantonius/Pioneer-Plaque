@@ -175,7 +175,7 @@ var I18N_ID = {
 "Switch and start over": "Ganti dan mulai ulang",
 "Keep the current layout": "Tetap gunakan layout ini",
 "Go back to the home page?": "Kembali ke beranda?",
-"Your album is safe as long as this page stays open. To keep arranging, choose Continue your album on the home page.": "Albummu aman selama halaman ini tetap terbuka. Untuk melanjutkan, pilih Lanjutkan album di beranda.",
+"Your album stays saved on this device for 1 hour. To keep arranging, choose Continue your album on the home page.": "Albummu tersimpan di perangkat ini selama 1 jam. Untuk melanjutkan, pilih Lanjutkan album di beranda.",
 "Go home": "Ke beranda",
 "Stay here": "Tetap di sini",
 "Continue your album": "Lanjutkan album",
@@ -559,5 +559,17 @@ var I18N_ID = {
 "Photos taped down in warm colors, like a family scrapbook.": "Foto ditempel dengan warna hangat, seperti scrapbook keluarga.",
 "Classic frames for family portraits and big moments.": "Bingkai klasik untuk potret keluarga dan momen besar.",
 "Chapters with big numbers, good for the kids growing up year by year.": "Dibagi per bab dengan angka besar, cocok untuk merekam anak-anak tumbuh dari tahun ke tahun.",
-"Lots of lines to write on, for notes to the family.": "Banyak baris untuk menulis, untuk catatan bagi keluarga."
+"Lots of lines to write on, for notes to the family.": "Banyak baris untuk menulis, untuk catatan bagi keluarga.",
+"Click a text spot to type. Empty ones aren’t printed. For a free text box, press Add a text again.": "Klik tempat teks untuk mengetik. Yang kosong tidak dicetak. Untuk kotak teks bebas, tekan Tambah teks sekali lagi.",
+"Tap a text spot to type. Empty ones aren’t printed. For a free text box, press Add a text again.": "Ketuk tempat teks untuk mengetik. Yang kosong tidak dicetak. Untuk kotak teks bebas, tekan Tambah teks sekali lagi.",
+"Restoring your album…": "Memulihkan albummu…",
+"Welcome back. We restored your album as you left it. It stays saved on this device for 1 hour after your last change.": "Selamat datang kembali. Albummu sudah kami pulihkan seperti terakhir kamu tinggalkan. Album tersimpan di perangkat ini selama 1 jam sejak perubahan terakhir.",
+"Start over": "Mulai dari awal",
+"Start a new album?": "Mulai album baru?",
+"The album saved on this device will be deleted, including the photos you added.": "Album yang tersimpan di perangkat ini akan dihapus, termasuk foto yang sudah kamu tambahkan.",
+"Delete and start over": "Hapus dan mulai dari awal",
+"Keep my album": "Simpan albumku",
+"Your saved album couldn’t be restored, so it was removed. Please start a new album.": "Album yang tersimpan tidak bisa dipulihkan, jadi sudah dihapus. Silakan mulai album baru.",
+"Your album stays saved on this device for 1 hour, so you can come back and continue.": "Albummu tersimpan di perangkat ini selama 1 jam, jadi kamu bisa kembali dan melanjutkannya.",
+"Leave": "Keluar"
 };

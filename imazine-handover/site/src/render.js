@@ -114,7 +114,7 @@ function renderPage(album, pi, mode) {
       svg.setAttribute('class', 'pg-l');
       svg.setAttribute('aria-hidden', 'true');
       layer.forEach(function (sh) {
-        if (sh.t != null && mode === 'view' && !st.tx[sh.t]) return;   /* a badge without its text is not printed */
+        if (sh.t != null && (mode === 'view' || st.txHide) && !st.tx[sh.t]) return;   /* a badge without its text is not printed (nor shown while the page's text spots are hidden) */
         var p = document.createElementNS(SVGNS, 'path');
         p.setAttribute('d', sh.d);
         p.setAttribute('fill', sh.f || 'none');
@@ -132,7 +132,7 @@ function renderPage(album, pi, mode) {
   });
   if (thumb) {
     P.pa.forEach(function (pa, pi2) {
-      if (pa.rule) return;
+      if (pa.rule || (st.txHide && !st.pa[pi2])) return;
       pa.bars.forEach(function (b) {
         var bar = h('span', 'cp-bar');
         bar.style.cssText = 'left:' + pct(b[0], 1000) + ';top:' + pct(b[1], PAGE_H) + ';width:' + pct(b[2], 1000) + ';height:' + pct(pa.bh, PAGE_H) + ';background:' + pa.c;
@@ -145,7 +145,7 @@ function renderPage(album, pi, mode) {
   /* paragraphs: placeholder bars until the user writes something */
   P.pa.forEach(function (pa, i) {
     var val = st.pa[i] || '';
-    if (!edit && !val && !pa.rule) return;
+    if ((!edit || st.txHide) && !val && !pa.rule) return;   /* txHide: the page's text spots stay hidden until Add a text */
     var box = h('div', 'pa' + (val ? '' : ' is-empty') + (pa.rule ? ' pa-ruled' : ''));
     if (edit) box.dataset.pa = i;
     var boxH = pa.n * pa.lh, mp = textMove(st, 'pa' + i);
@@ -176,12 +176,12 @@ function renderPage(album, pi, mode) {
   P.cp.forEach(function (cp, i) {
     var val = captionValue(album, pi, i);
     var hasPhoto = cp.p != null && st.slots[cp.p] && st.slots[cp.p].photo != null, mc = textMove(st, 'cp' + i);
-    if (cp.bar && !val && edit) {
+    if (cp.bar && !val && edit && !st.txHide) {
       var bar = h('span', 'cp-bar');
       bar.style.cssText = 'left:' + pct(cp.bar[0] + mc[0], 1000) + ';top:' + pct(cp.bar[1] + mc[1], PAGE_H) + ';width:' + pct(cp.bar[2], 1000) + ';height:' + pct(cp.bar[3], PAGE_H) + ';background:' + cp.bar[4];
       put(bar, 'cp' + i);
     }
-    var hint = !val && edit && (cp.bar || hasPhoto);
+    var hint = !val && edit && !st.txHide && (cp.bar || hasPhoto);
     if (!val && !hint) return;
     var c = h('div', 'tx cp' + (val ? '' : ' is-empty') + (cp.a === 'r' ? ' tx-r' : ''));
     c.appendChild(h('span', 'tx-v', val || t(CAP_HINT)));
@@ -196,8 +196,9 @@ function renderPage(album, pi, mode) {
     var val = st.tx[i];
     var isToken = t.k === 'e';
     var shown = val != null ? val : (isToken ? '' : t.t);
-    if (!edit && !shown && !(isToken && t.post && !t.pre)) return;
-    if (!edit && !shown && !t.post) return;
+    var asView = !edit || (st.txHide && isToken && !t.add);   /* hidden text spot: drawn as it would print */
+    if (asView && !shown && !(isToken && t.post && !t.pre)) return;
+    if (asView && !shown && !t.post) return;
     var ST = textStyle(album, pi, 'tx', i);
     var e = h('div', 'tx' + (t.a === 'c' ? ' tx-c' : t.a === 'r' ? ' tx-r' : '') + (t.sp ? ' tx-sp' : '') + (ST.up ? ' tx-up' : '') + (shown ? '' : ' is-empty'));
     if (edit) e.dataset.tx = i;
@@ -205,8 +206,8 @@ function renderPage(album, pi, mode) {
     var css = 'left:' + pct(t.x + mt[0], 1000) + ';top:' + pct(t.y - 0.847 * ST.s + mt[1], PAGE_H) + ';' + styleCss(ST);
     if (t.r) css += ';transform:rotate(' + t.r + 'deg)';
     e.style.cssText = css;
-    if (t.pre && (shown || edit)) e.appendChild(h('span', 'tx-fix', t.pre));
-    e.appendChild(h('span', 'tx-v', shown || (edit ? tokenHint(t) : '')));
+    if (t.pre && (shown || !asView)) e.appendChild(h('span', 'tx-fix', t.pre));
+    e.appendChild(h('span', 'tx-v', shown || (!asView ? tokenHint(t) : '')));
     if (t.post) e.appendChild(h('span', 'tx-fix', t.post));
     put(e, 'tx' + i);
   });

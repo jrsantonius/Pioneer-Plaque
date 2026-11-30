@@ -318,12 +318,13 @@ async function intakeOne(file) {
   } finally { URL.revokeObjectURL(src); }
 }
 async function intake(files, onStep) {
-  var list = Array.prototype.slice.call(files).slice(0, INTAKE_LIMIT), out = [], failed = 0, done = 0, next = 0;
+  var list = Array.prototype.slice.call(files).slice(0, INTAKE_LIMIT), out = [], failed = 0, done = 0, next = 0, active = 0;
   async function worker() {
     while (next < list.length) {
       var i = next++;
+      active++; onStep(done, list.length, active);   /* foto yang sedang diproses ikut dihitung setengah: bar bergerak sejak foto pertama */
       try { out[i] = await intakeOne(list[i]); } catch (e) { failed++; }
-      onStep(++done, list.length);
+      active--; onStep(++done, list.length, active);
     }
   }
   var nw = (navigator.hardwareConcurrency || 4) <= 4 ? 2 : 3;   /* HP murah: dua sekaligus supaya tidak macet */
@@ -461,6 +462,10 @@ function fillDefaults(album, tplId) {
   }
   album.tpl.pages.forEach(function (P, pi) {
     var st = album.pages[pi], titled = false;
+    /* Masukan uji 30 Nov 2026: teks contoh sering tidak cocok dengan fotonya, jadi pembeli merasa harus mengedit 40 halaman.
+       Halaman yang punya bingkai foto mulai TANPA teks: tempat teksnya disembunyikan (txHide) sampai pembeli menekan
+       Add a text. Hanya halaman penuh teks (tanpa bingkai foto) yang tetap diisi teks contoh. */
+    if ((P.ph || []).length) { st.txHide = 1; return; }
     /* teks bawaan tidak boleh menimpa foto: kotak yang bertumpuk dengan bingkai foto dibiarkan kosong (audit 28 Nov 2026) */
     var frames = (P.ph || []).map(function (g) { return [g[0], g[1], g[0] + g[2], g[1] + g[3]]; });
     function onPhoto(x0, y0, x1, y1) {
@@ -576,6 +581,7 @@ function totals(album) {
   album.pages.forEach(function (pg, pi) {
     var P = album.tpl.pages[pi];
     pg.slots.forEach(function (s) { total++; if (s.photo != null) filled++; });
+    if (pg.txHide) return;   /* tempat teks yang belum dibuka pembeli: memang sengaja kosong */
     P.tx.forEach(function (t, i) { if (t.k === 'e' && !t.add && !pg.tx[i]) blankText++; });   /* teks tambahan yang kosong tidak dicetak, bukan kekurangan */
     P.pa.forEach(function (p, i) { if (!pg.pa[i]) blankText++; });
     P.cp.forEach(function (c, i) { if (c.bar && !captionValue(album, pi, i)) blankText++; });

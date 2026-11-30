@@ -705,6 +705,17 @@ body[data-view="studio"] .toast, body[data-view="preview"] .toast { bottom: auto
 .busy-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .busy-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width var(--d-2) var(--ease); }
 .busy-s { font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+/* kemajuan terlihat hidup (30 Nov 2026): persen, kilau berjalan di bar, dan bar bolak-balik saat jumlahnya belum diketahui */
+.busy-pc { font: 600 15px/1 var(--font-ui); color: var(--ink); min-height: 15px; }
+.busy-pc:empty { display: none; }
+.busy:not(.is-count) .busy-s { display: none; }
+.busy-bar { position: relative; }
+.busy-bar i { position: relative; overflow: hidden; }
+.busy-bar i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent); transform: translateX(-100%); animation: busy-sh 1.2s linear infinite; }
+.busy:not(.is-count) .busy-bar i { width: 34% !important; animation: busy-ind 1.4s ease-in-out infinite alternate; }
+@keyframes busy-sh { to { transform: translateX(100%); } }
+@keyframes busy-ind { from { margin-left: 0; } to { margin-left: 66%; } }
+@media (prefers-reduced-motion: reduce) { .busy-bar i::after, .busy:not(.is-count) .busy-bar i { animation: none; } }
 
 /* ---------- responsive ---------- */
 @media (max-width: 999px) {
@@ -1511,6 +1522,7 @@ html.pay [data-nopay]{display:none!important}
   <div class="busy-box">
     <p class="busy-t" id="busy-t">Preparing photos…</p>
     <div class="busy-bar"><i id="busy-fill"></i></div>
+    <p class="busy-pc num" id="busy-pc" aria-hidden="true"></p>
     <p class="busy-s"><span class="num" id="busy-n">0</span> of <span class="num" id="busy-of">0</span> photos</p>
   </div>
 </div>
@@ -1696,7 +1708,7 @@ var I18N_ID = {
 "Switch and start over": "Ganti dan mulai ulang",
 "Keep the current layout": "Tetap gunakan layout ini",
 "Go back to the home page?": "Kembali ke beranda?",
-"Your album is safe as long as this page stays open. To keep arranging, choose Continue your album on the home page.": "Albummu aman selama halaman ini tetap terbuka. Untuk melanjutkan, pilih Lanjutkan album di beranda.",
+"Your album stays saved on this device for 1 hour. To keep arranging, choose Continue your album on the home page.": "Albummu tersimpan di perangkat ini selama 1 jam. Untuk melanjutkan, pilih Lanjutkan album di beranda.",
 "Go home": "Ke beranda",
 "Stay here": "Tetap di sini",
 "Continue your album": "Lanjutkan album",
@@ -2080,7 +2092,19 @@ var I18N_ID = {
 "Photos taped down in warm colors, like a family scrapbook.": "Foto ditempel dengan warna hangat, seperti scrapbook keluarga.",
 "Classic frames for family portraits and big moments.": "Bingkai klasik untuk potret keluarga dan momen besar.",
 "Chapters with big numbers, good for the kids growing up year by year.": "Dibagi per bab dengan angka besar, cocok untuk merekam anak-anak tumbuh dari tahun ke tahun.",
-"Lots of lines to write on, for notes to the family.": "Banyak baris untuk menulis, untuk catatan bagi keluarga."
+"Lots of lines to write on, for notes to the family.": "Banyak baris untuk menulis, untuk catatan bagi keluarga.",
+"Click a text spot to type. Empty ones aren’t printed. For a free text box, press Add a text again.": "Klik tempat teks untuk mengetik. Yang kosong tidak dicetak. Untuk kotak teks bebas, tekan Tambah teks sekali lagi.",
+"Tap a text spot to type. Empty ones aren’t printed. For a free text box, press Add a text again.": "Ketuk tempat teks untuk mengetik. Yang kosong tidak dicetak. Untuk kotak teks bebas, tekan Tambah teks sekali lagi.",
+"Restoring your album…": "Memulihkan albummu…",
+"Welcome back. We restored your album as you left it. It stays saved on this device for 1 hour after your last change.": "Selamat datang kembali. Albummu sudah kami pulihkan seperti terakhir kamu tinggalkan. Album tersimpan di perangkat ini selama 1 jam sejak perubahan terakhir.",
+"Start over": "Mulai dari awal",
+"Start a new album?": "Mulai album baru?",
+"The album saved on this device will be deleted, including the photos you added.": "Album yang tersimpan di perangkat ini akan dihapus, termasuk foto yang sudah kamu tambahkan.",
+"Delete and start over": "Hapus dan mulai dari awal",
+"Keep my album": "Simpan albumku",
+"Your saved album couldn’t be restored, so it was removed. Please start a new album.": "Album yang tersimpan tidak bisa dipulihkan, jadi sudah dihapus. Silakan mulai album baru.",
+"Your album stays saved on this device for 1 hour, so you can come back and continue.": "Albummu tersimpan di perangkat ini selama 1 jam, jadi kamu bisa kembali dan melanjutkannya.",
+"Leave": "Keluar"
 };
 
 /* ---------- language (DNA TIS, 20 Nov 2026): English is the core copy, Indonesian is the second language ----------
@@ -2302,7 +2326,7 @@ function renderPage(album, pi, mode) {
       svg.setAttribute('class', 'pg-l');
       svg.setAttribute('aria-hidden', 'true');
       layer.forEach(function (sh) {
-        if (sh.t != null && mode === 'view' && !st.tx[sh.t]) return;   /* a badge without its text is not printed */
+        if (sh.t != null && (mode === 'view' || st.txHide) && !st.tx[sh.t]) return;   /* a badge without its text is not printed (nor shown while the page's text spots are hidden) */
         var p = document.createElementNS(SVGNS, 'path');
         p.setAttribute('d', sh.d);
         p.setAttribute('fill', sh.f || 'none');
@@ -2320,7 +2344,7 @@ function renderPage(album, pi, mode) {
   });
   if (thumb) {
     P.pa.forEach(function (pa, pi2) {
-      if (pa.rule) return;
+      if (pa.rule || (st.txHide && !st.pa[pi2])) return;
       pa.bars.forEach(function (b) {
         var bar = h('span', 'cp-bar');
         bar.style.cssText = 'left:' + pct(b[0], 1000) + ';top:' + pct(b[1], PAGE_H) + ';width:' + pct(b[2], 1000) + ';height:' + pct(pa.bh, PAGE_H) + ';background:' + pa.c;
@@ -2333,7 +2357,7 @@ function renderPage(album, pi, mode) {
   /* paragraphs: placeholder bars until the user writes something */
   P.pa.forEach(function (pa, i) {
     var val = st.pa[i] || '';
-    if (!edit && !val && !pa.rule) return;
+    if ((!edit || st.txHide) && !val && !pa.rule) return;   /* txHide: the page's text spots stay hidden until Add a text */
     var box = h('div', 'pa' + (val ? '' : ' is-empty') + (pa.rule ? ' pa-ruled' : ''));
     if (edit) box.dataset.pa = i;
     var boxH = pa.n * pa.lh, mp = textMove(st, 'pa' + i);
@@ -2364,12 +2388,12 @@ function renderPage(album, pi, mode) {
   P.cp.forEach(function (cp, i) {
     var val = captionValue(album, pi, i);
     var hasPhoto = cp.p != null && st.slots[cp.p] && st.slots[cp.p].photo != null, mc = textMove(st, 'cp' + i);
-    if (cp.bar && !val && edit) {
+    if (cp.bar && !val && edit && !st.txHide) {
       var bar = h('span', 'cp-bar');
       bar.style.cssText = 'left:' + pct(cp.bar[0] + mc[0], 1000) + ';top:' + pct(cp.bar[1] + mc[1], PAGE_H) + ';width:' + pct(cp.bar[2], 1000) + ';height:' + pct(cp.bar[3], PAGE_H) + ';background:' + cp.bar[4];
       put(bar, 'cp' + i);
     }
-    var hint = !val && edit && (cp.bar || hasPhoto);
+    var hint = !val && edit && !st.txHide && (cp.bar || hasPhoto);
     if (!val && !hint) return;
     var c = h('div', 'tx cp' + (val ? '' : ' is-empty') + (cp.a === 'r' ? ' tx-r' : ''));
     c.appendChild(h('span', 'tx-v', val || t(CAP_HINT)));
@@ -2384,8 +2408,9 @@ function renderPage(album, pi, mode) {
     var val = st.tx[i];
     var isToken = t.k === 'e';
     var shown = val != null ? val : (isToken ? '' : t.t);
-    if (!edit && !shown && !(isToken && t.post && !t.pre)) return;
-    if (!edit && !shown && !t.post) return;
+    var asView = !edit || (st.txHide && isToken && !t.add);   /* hidden text spot: drawn as it would print */
+    if (asView && !shown && !(isToken && t.post && !t.pre)) return;
+    if (asView && !shown && !t.post) return;
     var ST = textStyle(album, pi, 'tx', i);
     var e = h('div', 'tx' + (t.a === 'c' ? ' tx-c' : t.a === 'r' ? ' tx-r' : '') + (t.sp ? ' tx-sp' : '') + (ST.up ? ' tx-up' : '') + (shown ? '' : ' is-empty'));
     if (edit) e.dataset.tx = i;
@@ -2393,8 +2418,8 @@ function renderPage(album, pi, mode) {
     var css = 'left:' + pct(t.x + mt[0], 1000) + ';top:' + pct(t.y - 0.847 * ST.s + mt[1], PAGE_H) + ';' + styleCss(ST);
     if (t.r) css += ';transform:rotate(' + t.r + 'deg)';
     e.style.cssText = css;
-    if (t.pre && (shown || edit)) e.appendChild(h('span', 'tx-fix', t.pre));
-    e.appendChild(h('span', 'tx-v', shown || (edit ? tokenHint(t) : '')));
+    if (t.pre && (shown || !asView)) e.appendChild(h('span', 'tx-fix', t.pre));
+    e.appendChild(h('span', 'tx-v', shown || (!asView ? tokenHint(t) : '')));
     if (t.post) e.appendChild(h('span', 'tx-fix', t.post));
     put(e, 'tx' + i);
   });
@@ -2756,12 +2781,13 @@ async function intakeOne(file) {
   } finally { URL.revokeObjectURL(src); }
 }
 async function intake(files, onStep) {
-  var list = Array.prototype.slice.call(files).slice(0, INTAKE_LIMIT), out = [], failed = 0, done = 0, next = 0;
+  var list = Array.prototype.slice.call(files).slice(0, INTAKE_LIMIT), out = [], failed = 0, done = 0, next = 0, active = 0;
   async function worker() {
     while (next < list.length) {
       var i = next++;
+      active++; onStep(done, list.length, active);   /* foto yang sedang diproses ikut dihitung setengah: bar bergerak sejak foto pertama */
       try { out[i] = await intakeOne(list[i]); } catch (e) { failed++; }
-      onStep(++done, list.length);
+      active--; onStep(++done, list.length, active);
     }
   }
   var nw = (navigator.hardwareConcurrency || 4) <= 4 ? 2 : 3;   /* HP murah: dua sekaligus supaya tidak macet */
@@ -2899,6 +2925,10 @@ function fillDefaults(album, tplId) {
   }
   album.tpl.pages.forEach(function (P, pi) {
     var st = album.pages[pi], titled = false;
+    /* Masukan uji 30 Nov 2026: teks contoh sering tidak cocok dengan fotonya, jadi pembeli merasa harus mengedit 40 halaman.
+       Halaman yang punya bingkai foto mulai TANPA teks: tempat teksnya disembunyikan (txHide) sampai pembeli menekan
+       Add a text. Hanya halaman penuh teks (tanpa bingkai foto) yang tetap diisi teks contoh. */
+    if ((P.ph || []).length) { st.txHide = 1; return; }
     /* teks bawaan tidak boleh menimpa foto: kotak yang bertumpuk dengan bingkai foto dibiarkan kosong (audit 28 Nov 2026) */
     var frames = (P.ph || []).map(function (g) { return [g[0], g[1], g[0] + g[2], g[1] + g[3]]; });
     function onPhoto(x0, y0, x1, y1) {
@@ -3014,6 +3044,7 @@ function totals(album) {
   album.pages.forEach(function (pg, pi) {
     var P = album.tpl.pages[pi];
     pg.slots.forEach(function (s) { total++; if (s.photo != null) filled++; });
+    if (pg.txHide) return;   /* tempat teks yang belum dibuka pembeli: memang sengaja kosong */
     P.tx.forEach(function (t, i) { if (t.k === 'e' && !t.add && !pg.tx[i]) blankText++; });   /* teks tambahan yang kosong tidak dicetak, bukan kekurangan */
     P.pa.forEach(function (p, i) { if (!pg.pa[i]) blankText++; });
     P.cp.forEach(function (c, i) { if (c.bar && !captionValue(album, pi, i)) blankText++; });
@@ -3733,11 +3764,16 @@ function toast(msg, action) {
   t.hidden = false;
   toastTimer = setTimeout(function () { t.hidden = true; }, action ? 9000 : 5200);
 }
-function busy(on, done, of) {
+/* frac (0..1, opsional): kemajuan sebenarnya, mis. byte yang sudah terkirim. Tanpa frac: jumlah foto yang selesai.
+   Persen ditampilkan supaya proses panjang terlihat berjalan (masukan uji 30 Nov 2026: "hampir ngira stop"). */
+function busy(on, done, of, frac) {
   $('#busy').hidden = !on;
   if (!on) return;
   $('#busy-n').textContent = done; $('#busy-of').textContent = of;
-  $('#busy-fill').style.width = (of ? done / of * 100 : 0) + '%';
+  var f = frac != null ? frac : of ? done / of : 0, pc = Math.max(0, Math.min(100, Math.floor(f * 100)));
+  $('#busy-fill').style.width = (of || frac != null ? pc : 0) + '%';
+  $('#busy-pc').textContent = of || frac != null ? pc + '%' : '';
+  $('#busy').classList.toggle('is-count', !!of);
 }
 
 /* ---------- home: the first question is the theme (review 20 Nov 2026) ----------
@@ -4402,7 +4438,7 @@ async function addFiles(files, first) {
   INTAKE_LIMIT = room;
   busy(true, 0, Math.min(files.length, INTAKE_LIMIT));
   var res;
-  try { res = await intake(files, function (d, of) { busy(true, d, of); }); }
+  try { res = await intake(files, function (d, of, act) { busy(true, d, of, of ? (d + 0.5 * (act || 0)) / of : 0); }); }
   finally { busy(false); }
   if (!res.photos.length) {
     var m = 'We couldn’t open this photo. Try a JPG, PNG, WEBP, or HEIC file.';
@@ -4457,7 +4493,7 @@ function leaveToHome(trigger) {
   }
   if (S.view === 'home') return window.scrollTo(0, 0);
   if (!S.album || S.view === 'done') return go('home');
-  openDialog({ trigger: trigger, title: 'Go back to the home page?', body: 'Your album is safe as long as this page stays open. To keep arranging, choose Continue your album on the home page.',
+  openDialog({ trigger: trigger, title: 'Go back to the home page?', body: 'Your album stays saved on this device for 1 hour. To keep arranging, choose Continue your album on the home page.',
     actions: [{ label: 'Go home', kind: 'primary', fn: function () { labelStart(); go('home'); } }, { label: 'Stay here' }] });
 }
 
@@ -5161,6 +5197,15 @@ function pageRestore(p, snap) {
 function addText() {
   var p = addTarget(); if (p == null) return;
   endEdit();
+  if (S.album.pages[p].txHide) {   /* halaman yang mulai tanpa teks: tekan pertama membuka tempat teks bawaan layout-nya */
+    delete S.album.pages[p].txHide;
+    if (hasTextSpots(p)) {
+      S.dirty = true; S.sel = null; redrawPage(p); refreshNavFor(p);
+      if (S.tab === 'teks') drawTextFields();
+      toast(clickWord() + ' a text spot to type. Empty ones aren’t printed. For a free text box, press Add a text again.');
+      return;
+    }
+  }
   var st = S.album.pages[p], w = 440, hh = 60, sp = findSpot(p, w, hh), z = topZ(p);
   st.add = st.add || { tx: [], ph: [] };
   st.add.tx.push({ x: Math.round(sp.x), y: Math.round(sp.y + hh * 0.75), z: 36, f: S.album.tpl.body || 'm', c: '#2b2b2b', a: 'l' });
@@ -5516,9 +5561,14 @@ function drawPreview(dir) {
     notes.appendChild(fix);
   }
 }
+function hasTextSpots(p) {
+  var P = S.album.tpl.pages[p];
+  return P.tx.some(function (t) { return t.k === 'e' && !t.add; }) || P.pa.some(function (x) { return !x.rule; }) || P.cp.length > 0;
+}
 function firstBlankTextPage() {
   for (var p = 0; p < S.album.pages.length; p++) {
     var P = S.album.tpl.pages[p], st = S.album.pages[p];
+    if (st.txHide) continue;
     if (P.tx.some(function (t, i) { return t.k === 'e' && !t.add && !st.tx[i]; }) || P.pa.some(function (x, i) { return !st.pa[i]; })) return p;
   }
   return 0;
@@ -5644,13 +5694,27 @@ function fetchT(url, opt, bytes) {
   opt.signal = ac.signal;
   return fetch(url, opt).finally(function () { clearTimeout(tm); });
 }
-async function putPhoto(i) {
+/* Kirim satu file dengan XMLHttpRequest: fetch tidak bisa melaporkan kemajuan unggahan. Batas waktu sama dengan fetchT.
+   Hasilnya meniru Response secukupnya (ok, status, json) supaya apiJson tetap dipakai. */
+function sendFile(url, method, name, body, onProg) {
+  return new Promise(function (res, rej) {
+    var x = new XMLHttpRequest();
+    x.open(method, url);
+    x.setRequestHeader('Content-Type', 'application/octet-stream');
+    x.setRequestHeader('X-Filename', encodeURIComponent(name));
+    x.timeout = 60000 + ((body && body.size) || 0) / 15;
+    if (onProg && x.upload) x.upload.onprogress = function (e) { if (e.lengthComputable) onProg(e.loaded); };
+    x.onload = function () { var txt = x.responseText; res({ ok: x.status >= 200 && x.status < 300, status: x.status, json: function () { return Promise.resolve(JSON.parse(txt)); } }); };
+    x.onerror = x.ontimeout = x.onabort = function () { rej(new Error('Failed to fetch')); };
+    x.send(body);
+  });
+}
+async function putPhoto(i, onProg) {
   var p = S.photos[subState.used ? subState.used[i] : i];
   for (var a = 0; a < 4; a++) {
     try {
-      var r = await fetchT('/api/imazine/orders/' + subState.orderNo + '/photos/' + i + '?t=' + subState.token, {
-        method: photoMethod, headers: { 'Content-Type': 'application/octet-stream', 'X-Filename': encodeURIComponent(p.name || 'foto') }, body: p.file
-      }, p.file && p.file.size);
+      if (onProg) onProg(0);
+      var r = await sendFile('/api/imazine/orders/' + subState.orderNo + '/photos/' + i + '?t=' + subState.token, photoMethod, p.name || 'foto', p.file, onProg);
       if (r.ok) { subState.up[i] = 1; return; }
       if (photoMethod === 'PUT' && (r.status === 403 || r.status === 405 || r.status === 501)) { photoMethod = 'POST'; a--; continue; }
       var j = await apiJson(r);
@@ -5705,12 +5769,21 @@ async function sendOrder(order, used) {
       subState = { orderNo: j.orderNo, token: j.token, up: {}, used: used };
     }
     var n = subState.used ? subState.used.length : S.photos.length, done = Object.keys(subState.up).length, next = 0, fail = null;
-    title.textContent = 'Uploading original photos…'; busy(true, done, n);
+    /* kemajuan dihitung dari byte terkirim (semua foto), bukan hanya jumlah foto yang selesai: foto besar di koneksi lambat
+       tidak lagi membuat layar terlihat diam di "0 dari 80" */
+    var size = function (i) { var p = S.photos[subState.used ? subState.used[i] : i]; return (p.file && p.file.size) || 1; };
+    var all = 0, sent = 0, flying = {};
+    for (var k = 0; k < n; k++) { all += size(k); if (subState.up[k]) sent += size(k); }
+    function show() { var f = sent; for (var q in flying) f += flying[q]; busy(true, done, n, all ? f / all : 0); }
+    title.textContent = 'Uploading original photos…'; show();
     async function worker() {
       while (!fail && next < n) {
         var i = next++;
         if (subState.up[i]) continue;
-        try { await putPhoto(i); done++; busy(true, done, n); } catch (e) { fail = e; }
+        try {
+          await putPhoto(i, function (b) { flying[i] = Math.min(b, size(i)); show(); });
+          delete flying[i]; sent += size(i); done++; show();
+        } catch (e) { delete flying[i]; fail = e; }
       }
     }
     await Promise.all([worker(), worker(), worker()]);
@@ -5721,12 +5794,12 @@ async function sendOrder(order, used) {
     var j2 = await apiJson(r2);
     if (r2.ok && j2.submitted && j2.next) {   /* tanpa pembayaran: album sudah masuk ke tim */
       try { localStorage.setItem('imz_last', JSON.stringify({ no: subState.orderNo, t: subState.token })); } catch (e) { /* tanpa localStorage */ }
-      leaving = true; allowUnload = true; title.textContent = 'Album sent!';
+      leaving = true; allowUnload = true; title.textContent = 'Album sent!'; await draftClear();
       window.location.assign(j2.next); return;
     }
     if (!r2.ok || !j2.payUrl) throw new Error(j2.missing ? 'Some photos didn’t upload. Please try sending again.' : (j2.error || 'We couldn’t create the payment link. Please try again in a moment.'));
     try { localStorage.setItem('imz_last', JSON.stringify({ no: subState.orderNo, t: subState.token })); } catch (e) { /* tanpa localStorage */ }
-    leaving = true; allowUnload = true;
+    leaving = true; allowUnload = true; await draftClear();
     title.textContent = 'Opening the payment form…'; busy(true, n, n);
     openPay(subState.orderNo, subState.token, j2.payUrl, order.customer.email);
     busy(false); title.textContent = old;
@@ -5814,7 +5887,7 @@ var allowUnload = false;   /* true saat kita sendiri yang meninggalkan halaman (
    1) tutup tab atau muat ulang: peringatan bawaan browser
    2) tombol Back: tetap di Imazine dan tanya dulu (lebih andal di HP daripada peringatan browser) */
 window.addEventListener('beforeunload', function (e) {
-  if (S.album && !allowUnload) { e.preventDefault(); e.returnValue = ''; }
+  if (S.album && !allowUnload && draftBehind()) { draftSave(); e.preventDefault(); e.returnValue = ''; }   /* draf sudah tersimpan: muat ulang aman */
 });
 var guardOn = false;
 function armBackGuard() {
@@ -5826,8 +5899,8 @@ window.addEventListener('popstate', function () {
   try { history.pushState({ imz: 1 }, ''); } catch (e) { /* tanpa riwayat */ }
   if (!$('#dlg').hidden) return;
   if (S.view === 'home') {
-    openDialog({ trigger: null, title: 'Leave Imazine?', body: 'Your album isn’t saved and will be lost if you leave this page.',
-      actions: [{ label: 'Stay here', kind: 'primary' }, { label: 'Leave and delete album', fn: function () { allowUnload = true; history.go(-2); } }] });
+    openDialog({ trigger: null, title: 'Leave Imazine?', body: draft.ok ? 'Your album stays saved on this device for 1 hour, so you can come back and continue.' : 'Your album isn’t saved and will be lost if you leave this page.',
+      actions: [{ label: 'Stay here', kind: 'primary' }, { label: 'Leave', fn: function () { allowUnload = true; draftSave().finally(function () { history.go(-2); }); } }, { label: 'Leave and delete album', fn: async function () { allowUnload = true; await draftClear(); S.album = null; history.go(-2); } }] });
   } else leaveToHome(null);
 });
 
@@ -6004,6 +6077,7 @@ async function adminBoot() {
         s.photo = ok ? o.photo : null; s.fx = o.focusX != null ? +o.focusX : 0.5; s.fy = o.focusY != null ? +o.focusY : 0.5; s.z = o.zoom ? +o.zoom : 1;
         if (Array.isArray(o.box) && o.box.length === 4) s.g = o.box.map(Number);
       });
+      delete pg.txHide;   /* tim melihat semua tempat teks */
       pg.tx = adminObj(src.texts); pg.pa = adminObj(src.paragraphs); pg.cp = adminObj(src.captions); pg.mv = adminObj(src.moves); pg.z = adminObj(src.layers); pg.fmt = adminObj(src.styles);
     });
     album.cat = cat.id; album.cover = order.cover;
@@ -6073,6 +6147,192 @@ async function adminSave() {
 
 /* boot (this file comes after app-ui.js, so ADMIN_NO is set by now) */
 if (ADMIN_NO) { $('#pv-next span').textContent = 'Save changes'; adminBoot(); }
+
+/* ---------- draf di perangkat (masukan uji 30 Nov 2026: "ke-refresh langsung hilang semua") ----------
+   Album yang sedang dibuat disimpan di browser pembeli (IndexedDB) dan dipulihkan setelah halaman dimuat ulang atau
+   tab tertutup. Draf berlaku 1 jam sejak perubahan terakhir; yang lebih lama dihapus saat halaman dibuka lagi.
+   - foto: setiap foto disimpan sekali (file asli, versi editor, thumbnail), kuncinya p.did
+   - keadaan: pilihan tema/sampul/layout, isi semua halaman, sampul majalah, isian checkout; ditulis ulang tiap
+     beberapa detik bila berubah (dibandingkan sebagai JSON)
+   Draf dihapus begitu pesanan terkirim (lanjut ke bayar), atau saat pembeli memilih mulai lagi.
+   Tidak berjalan di mode admin. Tanpa IndexedDB (atau bila penuh): halaman tetap jalan seperti dulu, dengan peringatan
+   bawaan browser saat ditutup. */
+var DRAFT_TTL = 60 * 60 * 1000, DRAFT_DB = 'imazine-draft';
+var draft = { db: null, ok: false, last: null, saving: false, restoring: false, timer: 0 };
+
+function draftOpen() {
+  return new Promise(function (res, rej) {
+    if (!window.indexedDB) return rej(new Error('no idb'));
+    var rq = indexedDB.open(DRAFT_DB, 1);
+    rq.onupgradeneeded = function () { var db = rq.result; db.createObjectStore('photos'); db.createObjectStore('state'); };
+    rq.onsuccess = function () { res(rq.result); };
+    rq.onerror = function () { rej(rq.error); };
+    rq.onblocked = function () { rej(new Error('blocked')); };
+  });
+}
+function draftReq(store, mode, fn) {
+  return new Promise(function (res, rej) {
+    var tx = draft.db.transaction(store, mode), out;
+    tx.oncomplete = function () { res(out); };
+    tx.onerror = tx.onabort = function () { rej(tx.error || new Error('idb')); };
+    out = fn(tx.objectStore(store));
+  });
+}
+function draftGet(store, key) {
+  return new Promise(function (res, rej) {
+    var rq = draft.db.transaction(store, 'readonly').objectStore(store).get(key);
+    rq.onsuccess = function () { res(rq.result); };
+    rq.onerror = function () { rej(rq.error); };
+  });
+}
+function draftKeys(store) {
+  return new Promise(function (res, rej) {
+    var rq = draft.db.transaction(store, 'readonly').objectStore(store).getAllKeys();
+    rq.onsuccess = function () { res(rq.result || []); };
+    rq.onerror = function () { rej(rq.error); };
+  });
+}
+function draftId() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+async function urlBlob(u) { if (!u) return null; try { var r = await fetch(u); return r.ok ? await r.blob() : null; } catch (e) { return null; } }
+
+/* keadaan yang disimpan (tanpa foto). Satu string JSON: sama dengan yang terakhir = tidak perlu ditulis. */
+function draftSnap() {
+  if (!S.album && !S.photos.length && !S.mag.photo) return null;
+  var m = S.mag;
+  return JSON.stringify({
+    view: S.view, step: S.step, cat: S.cat, cover: S.cover, layout: S.layout, qty: S.qty, page: S.page, tab: S.tab, dirty: S.dirty,
+    photos: S.photos.map(function (p) { return p.did || ''; }),
+    album: S.album ? { key: S.album.tpl.key, cat: S.album.cat, cover: S.album.cover, pages: S.album.pages } : null,
+    mag: { photo: m.photo ? m.photo.did || '' : null, fx: m.fx, fy: m.fy, z: m.z, front: m.front, ed: m.ed, moves: m.moves, touched: !!m.touched },
+    form: { name: $('#f-name').value, wa: $('#f-wa').value, mail: $('#f-mail').value }
+  });
+}
+async function draftPutPhoto(p, mag) {
+  var id = draftId(), f = p.file || null;
+  var rec = { name: p.name || 'foto', w: p.w, h: p.h, ow: p.ow, oh: p.oh, date: p.date ? +p.date : null, dated: p.dated || null, mag: !!mag,
+    file: f, ftype: f ? f.type : '', fmod: f ? f.lastModified : 0,
+    url: mag ? null : await urlBlob(p.url), thumb: mag ? null : await urlBlob(p.thumb) };
+  if (!mag && !rec.url) throw new Error('photo blob');
+  await draftReq('photos', 'readwrite', function (os) { os.put(rec, id); });
+  p.did = id;
+}
+async function draftSave() {
+  if (!draft.db || draft.saving || draft.restoring || ADMIN_NO) return;
+  if (S.view === 'pay' || S.view === 'done') return;   /* pesanan sudah terkirim: drafnya sudah dihapus */
+  draft.saving = true;
+  try {
+    for (var i = 0; i < S.photos.length; i++) if (!S.photos[i].did) await draftPutPhoto(S.photos[i]);
+    if (S.mag.photo && !S.mag.photo.did && S.mag.photo.file) await draftPutPhoto(S.mag.photo, true);
+    var snap = draftSnap();
+    if (snap === null) { if (draft.last !== null) await draftClear(); draft.ok = true; return; }
+    if (snap !== draft.last) {
+      var keep = {}; S.photos.forEach(function (p) { keep[p.did] = 1; }); if (S.mag.photo && S.mag.photo.did) keep[S.mag.photo.did] = 1;
+      var keys = await draftKeys('photos');
+      await draftReq('state', 'readwrite', function (os) { os.put({ at: Date.now(), data: snap }, 'cur'); });
+      var gone = keys.filter(function (k) { return !keep[k]; });
+      if (gone.length) await draftReq('photos', 'readwrite', function (os) { gone.forEach(function (k) { os.delete(k); }); });
+      draft.last = snap;
+    }
+    draft.ok = true;
+  } catch (e) {
+    draft.ok = false;   /* penuh atau ditolak browser: peringatan bawaan saat menutup halaman berlaku lagi */
+    if (window.console) console.warn('Imazine draft:', e);
+  } finally { draft.saving = false; }
+}
+async function draftClear() {
+  draft.last = null;
+  if (!draft.db) return;
+  try {
+    await draftReq('state', 'readwrite', function (os) { os.clear(); });
+    await draftReq('photos', 'readwrite', function (os) { os.clear(); });
+  } catch (e) { /* biarkan */ }
+  S.photos.forEach(function (p) { delete p.did; }); if (S.mag.photo) delete S.mag.photo.did;
+}
+/* masih ada perubahan yang belum tersimpan? (dipakai peringatan saat menutup halaman) */
+function draftBehind() {
+  if (!draft.ok || draft.restoring) return true;
+  if (S.photos.some(function (p) { return !p.did; })) return true;
+  return draftSnap() !== draft.last;
+}
+
+async function draftRestore(rec) {
+  var d = JSON.parse(rec.data);
+  draft.restoring = true;
+  var title = $('#busy-t'), old = title.textContent;
+  try {
+    var ids = d.photos || [], n = ids.length, out = [];
+    title.textContent = 'Restoring your album…'; busy(true, 0, n);
+    for (var i = 0; i < n; i++) {
+      var r = ids[i] ? await draftGet('photos', ids[i]) : null;
+      if (!r || !r.url) throw new Error('missing photo');
+      out.push({ url: URL.createObjectURL(r.url), thumb: URL.createObjectURL(r.thumb || r.url), w: r.w, h: r.h, date: r.date ? new Date(r.date) : null,
+        name: r.name, dated: r.dated, file: r.file ? new File([r.file], r.name, { type: r.ftype || r.file.type, lastModified: r.fmod || Date.now() }) : undefined, did: ids[i] });
+      busy(true, i + 1, n);
+    }
+    S.photos = out;
+    S.cat = d.cat; S.cover = d.cover; S.layout = d.layout; S.qty = d.qty || 1; S.step = d.step || 'sampul';
+    var m = d.mag || {};
+    S.mag.fx = m.fx != null ? m.fx : 0.5; S.mag.fy = m.fy != null ? m.fy : 0.3; S.mag.z = m.z || 1; S.mag.front = m.front !== false;
+    S.mag.ed = m.ed || {}; S.mag.moves = m.moves || {}; S.mag.touched = !!m.touched;
+    if (m.photo) {
+      var mr = await draftGet('photos', m.photo);
+      if (mr && mr.file) {
+        title.textContent = 'Loading the cover photo…'; busy(true, 0, 0);
+        var ph = await magLoadFile(new File([mr.file], mr.name, { type: mr.ftype || mr.file.type, lastModified: mr.fmod || Date.now() }));
+        ph.did = m.photo; S.mag.photo = ph; S.mag.touched = true;   /* posisi pembeli tetap: tanpa atur otomatis */
+        magSegment(ph.canvas).then(function (cut) { if (S.mag.photo === ph) { ph.cut = cut; magChanged(); } }).catch(function () { /* teks tetap di depan foto */ });
+      }
+    }
+    if (d.album && IMZ_TPL[d.album.key]) {
+      var album = newAlbum(d.album.key, S.photos);
+      album.pages = d.album.pages;
+      album.pages.forEach(function (pg, pi) { if (pg.add) applyAdds(album, pi); });
+      album.cat = d.album.cat; album.cover = d.album.cover;
+      S.album = album; S.page = clamp(d.page || 0, 0, album.pages.length - 1); S.sel = null; S.dirty = !!d.dirty; S.tab = 'foto';
+    }
+    if (S.mag.photo) magChanged();
+    var f = d.form || {};
+    if (f.name) $('#f-name').value = f.name; if (f.wa) $('#f-wa').value = f.wa; if (f.mail) $('#f-mail').value = f.mail;
+    draft.last = rec.data; draft.ok = true;
+    busy(false); title.textContent = old;
+    labelStart();
+    var msg = 'Welcome back. We restored your album as you left it. It stays saved on this device for 1 hour after your last change.';
+    var again = { label: 'Start over', fn: draftStartOver };
+    if (S.album) {
+      drawStudio();
+      if (d.view === 'checkout') { drawCheckout(); go('checkout', 'co-h'); }
+      else if (d.view === 'preview') enterPreview();
+      else go('studio');
+      setTimeout(function () { toast(msg, again); }, 400);
+    } else if (S.cat && d.view === 'setup') {
+      drawSetup(); go('setup', 'setup-h', function () { toast(msg, again); });
+    } else toast(msg, again);
+  } catch (e) {
+    busy(false); title.textContent = old;
+    S.photos = []; S.album = null; S.mag.photo = null;
+    await draftClear();
+    toast('Your saved album couldn’t be restored, so it was removed. Please start a new album.');
+  } finally { draft.restoring = false; }
+}
+function draftStartOver() {
+  openDialog({ trigger: null, title: 'Start a new album?', body: 'The album saved on this device will be deleted, including the photos you added.',
+    actions: [{ label: 'Delete and start over', kind: 'primary', fn: async function () { allowUnload = true; await draftClear(); location.reload(); } }, { label: 'Keep my album' }] });
+}
+async function draftBoot() {
+  if (ADMIN_NO) return;
+  try { draft.db = await draftOpen(); } catch (e) { return; }
+  try {
+    var rec = await draftGet('state', 'cur');
+    if (rec && Date.now() - rec.at > DRAFT_TTL) { await draftClear(); rec = null; }
+    else if (!rec) { var ks = await draftKeys('photos'); if (ks.length) await draftClear(); }   /* sisa foto tanpa keadaan */
+    if (rec && rec.data) await draftRestore(rec);
+    draft.ok = true;
+  } catch (e) { draft.ok = false; }
+  draft.timer = setInterval(draftSave, 2500);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') draftSave(); });
+  window.addEventListener('pagehide', draftSave);
+}
+draftBoot();
 
 })();
 </script>

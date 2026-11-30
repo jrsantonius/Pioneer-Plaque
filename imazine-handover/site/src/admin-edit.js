@@ -75,6 +75,7 @@ async function adminBoot() {
         s.photo = ok ? o.photo : null; s.fx = o.focusX != null ? +o.focusX : 0.5; s.fy = o.focusY != null ? +o.focusY : 0.5; s.z = o.zoom ? +o.zoom : 1;
         if (Array.isArray(o.box) && o.box.length === 4) s.g = o.box.map(Number);
       });
+      delete pg.txHide;   /* tim melihat semua tempat teks */
       pg.tx = adminObj(src.texts); pg.pa = adminObj(src.paragraphs); pg.cp = adminObj(src.captions); pg.mv = adminObj(src.moves); pg.z = adminObj(src.layers); pg.fmt = adminObj(src.styles);
     });
     album.cat = cat.id; album.cover = order.cover;
