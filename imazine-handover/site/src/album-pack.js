@@ -5,7 +5,9 @@
    Isi zip per pesanan, tiga file terpisah (masukan tim 30 Nov 2026: sampul di PDF isi berisiko ikut tercetak dua kali):
      NO-isi.pdf       40 halaman isi saja, A4
      NO-sampul.pdf    file cetak sampul: belakang + punggung 5 mm + depan, bleed 3 mm, satu lembar 431 x 303 mm
-     NO-penerima.txt  catatan pengiriman (nomor pesanan, nama, alamat, HP, email)
+     NO-penerima.png  catatan pengiriman sebagai gambar (hasil meeting 28 Nov 2026: PDF album + PNG kode pesanan):
+                      label A6 300 dpi, nomor pesanan besar untuk dicocokkan dengan label JNE dari Mayar, lalu nama, HP, alamat,
+                      kurir, jumlah album, email
    Semua di browser admin: hosting tidak punya mesin pembuat PDF. Safari/WebKit tidak mengizinkan kanvas berisi
    foreignObject diekspor, jadi perlu Chrome atau Edge.
 ------------------------------------------------------------------------------------ */
@@ -125,10 +127,56 @@ function packCanExport() {
   });
 }
 
-function recipientText(order) {
-  var r = order.recipient || {}, line = function (k, v) { return (k + '               ').slice(0, 15) + ': ' + (v || '-') + '\r\n'; };
-  return line('Nomor pesanan', r.orderNo || NO) + line('Nama penerima', r.name) + line('Alamat', r.address || '(belum ada, data pengiriman Mayar belum tercatat)')
-    + line('No. HP', r.phone) + line('Email', r.email);
+/* label catatan pengiriman: A6 mendatar (148 x 105 mm) 300 dpi, PNG */
+var LABEL_W = 1748, LABEL_H = 1240;
+function wrapLines(g, text, maxW, maxLines) {
+  var words = String(text).split(/\s+/).filter(Boolean), lines = [], cur = '';
+  words.forEach(function (w) {
+    var tryLine = cur ? cur + ' ' + w : w;
+    if (g.measureText(tryLine).width <= maxW || !cur) cur = tryLine; else { lines.push(cur); cur = w; }
+  });
+  if (cur) lines.push(cur);
+  if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] += ' …'; }
+  return lines;
+}
+function recipientPng(order) {
+  var r = order.recipient || {}, no = r.orderNo || NO, c = document.createElement('canvas'), g = c.getContext('2d');
+  var M = 90, W = LABEL_W - 2 * M, ui = '"Manrope","Manrope Fallback",Arial,sans-serif', mono = '"DM Mono",ui-monospace,Menlo,monospace';
+  c.width = LABEL_W; c.height = LABEL_H;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, LABEL_W, LABEL_H);
+  g.strokeStyle = '#111'; g.lineWidth = 6; g.strokeRect(30, 30, LABEL_W - 60, LABEL_H - 60);
+  g.fillStyle = '#111'; g.textBaseline = 'alphabetic';
+  /* kepala: merek dan jumlah album */
+  g.font = '800 46px ' + ui; g.fillText('IMAZINE', M, 140);
+  g.font = '600 40px ' + ui; g.textAlign = 'right';
+  g.fillText((r.qty || 1) + ' album' + (r.courier ? ' · ' + r.courier : ''), LABEL_W - M, 140);
+  g.textAlign = 'left';
+  /* nomor pesanan besar, dibalik putih di atas hitam */
+  g.fillRect(M, 180, W, 250);
+  g.fillStyle = '#fff'; g.font = '500 170px ' + mono;
+  var nw = g.measureText(no).width; if (nw > W - 80) g.font = '500 ' + Math.floor(170 * (W - 80) / nw) + 'px ' + mono;
+  g.textAlign = 'center'; g.fillText(no, LABEL_W / 2, 365); g.textAlign = 'left';
+  g.fillStyle = '#111';
+  /* penerima */
+  var y = 520;
+  function field(label, value, font, lh, maxLines) {
+    g.font = '700 32px ' + ui; g.fillStyle = '#555'; g.fillText(label.toUpperCase(), M, y); y += 14;
+    g.fillStyle = '#111'; g.font = font;
+    wrapLines(g, value || '-', W, maxLines).forEach(function (ln) { y += lh; g.fillText(ln, M, y); });
+    y += 72;
+  }
+  field('Nama penerima', r.name, '700 68px ' + ui, 76, 1);
+  field('No. HP', r.phone, '600 54px ' + ui, 62, 1);
+  field('Alamat', r.address || '(belum ada: data pengiriman Mayar belum tercatat)', '500 44px ' + ui, 54, 4);
+  /* kaki */
+  g.font = '500 30px ' + ui; g.fillStyle = '#555';
+  g.fillText((r.email ? r.email + '  ·  ' : '') + 'Cocokkan nomor pesanan dengan label JNE sebelum paket ditutup.', M, LABEL_H - 70);
+  return new Promise(function (res, rej) {
+    c.toBlob(function (b) { if (!b) return rej(new Error('label pengiriman gagal dibuat')); res(b.arrayBuffer()); }, 'image/png');
+  }).then(function (buf) {
+    var u = new Uint8Array(buf);
+    return { bytes: u, crc: (crcAdd(0xFFFFFFFF, u) ^ 0xFFFFFFFF) >>> 0 };
+  });
 }
 
 function packStatus(t) { ui.prog.textContent = t; }
@@ -175,7 +223,10 @@ function packOne(no, zip, folder) {
           zip.add(dir + no + '-sampul.pdf', o2.blob, o2.size, o2.crc);
         }).then(function () {
           document.body.classList.remove('mode-spread'); spreadHost.textContent = '';
-          zip.addText(dir + no + '-penerima.txt', recipientText(order));
+          packStatus(no + ': membuat label pengiriman…');
+          return recipientPng(order);
+        }).then(function (lb) {
+          zip.add(dir + no + '-penerima.png', lb.bytes, lb.bytes.length, lb.crc);
           packImgCache = {};
           return sheets.length;
         }, function (e) { document.body.classList.remove('mode-spread'); spreadHost.textContent = ''; throw e; });
@@ -191,7 +242,7 @@ function packBoot() {
   $('#back').href = '/imazine/admin';
   $('#back').textContent = '← Kembali ke daftar pesanan';
   ui.title.textContent = nos.length > 1 ? 'Unduh ' + nos.length + ' album (.zip)' : 'Unduh album ' + (nos[0] || '') + ' (.zip)';
-  ui.meta.textContent = nos.length > 1 ? nos.join(', ') : 'Isi zip, tiga file: isi album (PDF A4, 40 halaman tanpa sampul), file cetak sampul (PDF 431 × 303 mm: belakang, punggung, depan) dan catatan pengiriman. Semua 300 dpi.';
+  ui.meta.textContent = nos.length > 1 ? nos.join(', ') : 'Isi zip, tiga file: isi album (PDF A4, 40 halaman tanpa sampul), file cetak sampul (PDF 431 × 303 mm: belakang, punggung, depan) dan label pengiriman (PNG A6 dengan nomor pesanan besar). Semua 300 dpi.';
   if (!nos.length) return fail('Tidak ada nomor pesanan di alamat halaman ini.');
   packCanExport().then(function (ok) {
     if (!ok) throw new Error('Browser ini tidak bisa membuat PDF album dengan benar. Buka halaman ini di Google Chrome atau Microsoft Edge di komputer (Safari dan browser di iPhone/iPad tidak bisa).');

@@ -8,7 +8,7 @@
  *   /imazine/admin/pesanan/{no}/foto/{idx}    satu foto asli
  *   /imazine/admin/pesanan/{no}/album         album jadi (sudah diedit pembeli), disimpan sebagai PDF A4
  *   /imazine/admin/pesanan/{no}/cetak/{idx}   satu foto ukuran cetak (dipakai halaman album)
- *   /imazine/admin/unduh?no=IMZ-A,IMZ-B       unduh .zip: per pesanan PDF isi, PDF sampul, catatan pengiriman (dibuat di browser admin)
+ *   /imazine/admin/unduh?no=IMZ-A,IMZ-B       unduh .zip: per pesanan PDF isi, PDF sampul, label pengiriman PNG (dibuat di browser admin)
  *   POST /imazine/admin/massal                hapus / tandai status pengiriman untuk beberapa pesanan sekaligus
  *   POST /imazine/admin/pesanan/{no}/pengiriman   ubah status pengiriman satu pesanan
  *   POST /imazine/admin/batch                 Open PO: ubah kuota, buka / tutup penjualan, mulai batch baru
@@ -224,7 +224,7 @@ if ($path === '/imazine/admin/batch' && $method === 'POST') {
     exit;
 }
 
-// ---- unduh .zip (PDF isi, PDF sampul, catatan pengiriman): halaman album yang sama, dalam mode unduh (src/album-pack.js) ----
+// ---- unduh .zip (PDF isi, PDF sampul, label pengiriman PNG): halaman album yang sama, dalam mode unduh (src/album-pack.js) ----
 if ($path === '/imazine/admin/unduh') {
     header('Content-Type: text/html; charset=utf-8');
     readfile(__DIR__ . '/imazine-album.html');
@@ -470,7 +470,7 @@ if (preg_match('#^/imazine/admin/pesanan/(IMZ-[A-Z0-9]{6})(?:/(data\.json|foto\.
     <?php $allIn = count($photos) >= (int) $o['photo_count']; ?>
     <div class="card" style="margin-bottom:12px">
       <?php if (!empty($json['editedAt'])): ?><p class="muted" style="margin:0 0 8px">Sudah diedit tim <?= (int) ($json['editCount'] ?? 1) ?>&times;, terakhir <?= e(date('d M Y H:i', strtotime((string) $json['editedAt']))) ?>. Versi asli pembeli tersimpan di server (order-asli.json).</p><?php endif; ?>
-      <p style="margin:0 0 10px"><strong>Album jadi (.zip)</strong><br><span class="muted">Isi zip, tiga file terpisah: <b>isi album</b> (PDF A4, 40 halaman persis seperti yang disusun pembeli, tanpa sampul), <b>file cetak sampul</b> (PDF 431 &times; 303 mm: belakang + punggung + depan, bleed 3 mm) dan <b>catatan pengiriman</b> (nomor pesanan, nama, alamat, HP, email). Semua 300 dpi. Dibuat di browser ini, jadi pakai Chrome atau Edge di komputer.</span></p>
+      <p style="margin:0 0 10px"><strong>Album jadi (.zip)</strong><br><span class="muted">Isi zip, tiga file terpisah: <b>isi album</b> (PDF A4, 40 halaman persis seperti yang disusun pembeli, tanpa sampul), <b>file cetak sampul</b> (PDF 431 &times; 303 mm: belakang + punggung + depan, bleed 3 mm) dan <b>label pengiriman</b> (gambar PNG ukuran A6: nomor pesanan besar untuk dicocokkan dengan label JNE, nama, HP, alamat). Semua 300 dpi. Dibuat di browser ini, jadi pakai Chrome atau Edge di komputer.</span></p>
       <?php if ($allIn): ?>
         <a class="btn" href="/imazine/admin/unduh?no=<?= e($o['order_no']) ?>" target="_blank">Unduh album (.zip)</a>
         <a class="btn ghost" href="/imazine/admin/pesanan/<?= e($o['order_no']) ?>/album" target="_blank">Lihat album</a>
