@@ -18,19 +18,19 @@ var MAG_FIELDS = {
           ['badge', 'Circle: title', 22], ['badgeSub', 'Circle: caption', 44]]
 };
 var MAG_COPY_SEGAR = {
-  travel: { tagA: 'ADVENTURE', tagB: 'WANDER', tagC: 'MEMORIES', a1: 'WHERE THE ROAD', a2: 'LEADS', aSub: 'Places that change how we see', b1: 'THE NEXT', b2: 'ADVENTURE', bSub: 'Mapping the trips still to come', badge: 'TRAVEL DIARY', badgeSub: 'Stories from the road, together' },
-  event:  { tagA: 'CELEBRATE', tagB: 'FAMILY', tagC: 'JOY', a1: 'THE DAY WE', a2: 'CELEBRATED', aSub: 'Every smile that filled the room', b1: 'THE MOMENTS', b2: 'THAT STAY', bSub: 'Little things we never want to forget', badge: 'SPECIAL EDITION', badgeSub: 'A day worth remembering' },
-  sol:    { tagA: 'FAMILY', tagB: 'HOME', tagC: 'MOMENTS', a1: 'ORDINARY DAYS', a2: 'MATTER', aSub: 'Why the small things are the big things', b1: 'THE NEXT', b2: 'CHAPTER', bSub: 'Building our story together', badge: 'EXCLUSIVE STORY', badgeSub: 'Timeless moments of everyday life' },
+  travel: { tagA: 'ADVENTURE', tagB: 'WANDER', tagC: 'MEMORIES', a1: 'WHERE THE ROAD', a2: 'LEADS', aSub: 'Places that change how I see', b1: 'THE NEXT', b2: 'ADVENTURE', bSub: 'Mapping the trips still to come', badge: 'TRAVEL DIARY', badgeSub: 'Stories from the road, on my own' },
+  event:  { tagA: 'CELEBRATE', tagB: 'LOVE', tagC: 'JOY', a1: 'THE DAY WE', a2: 'CELEBRATED', aSub: 'Every smile we shared that day', b1: 'THE MOMENTS', b2: 'THAT STAY', bSub: 'Little things we never want to forget', badge: 'SPECIAL EDITION', badgeSub: 'A day worth remembering' },
+  sol:    { tagA: 'FAMILY', tagB: 'HOME', tagC: 'MOMENTS', a1: 'ORDINARY DAYS', a2: 'MATTER', aSub: 'Why the small things are the big things', b1: 'GROWING', b2: 'UP', bSub: 'Little ones, big moments', badge: 'FAMILY ISSUE', badgeSub: 'Everyday life at home' },
   family: { tagA: 'FAMILY', tagB: 'HOME', tagC: 'LOVE', a1: 'ALL OF US,', a2: 'TOGETHER', aSub: 'The people who make a house a home', b1: 'GROWING', b2: 'UP', bSub: 'Little ones, big moments', badge: 'FAMILY ISSUE', badgeSub: 'Stories from our home' },
   metime: { tagA: 'ME-TIME', tagB: 'MUSIC', tagC: 'FREEDOM', a1: 'A NIGHT', a2: 'FOR ME', aSub: 'Loud songs, bright lights, no plans after', b1: 'GOING', b2: 'SOLO', bSub: 'The things I do just for myself', badge: 'SOLO ISSUE', badgeSub: 'Time well spent, alone' }
 };
 var MAG_COPY = {
-  travel: { headA: "WHERE WE'VE BEEN", subA: 'The places, people, and roads that brought us here', headB: 'THE LITTLE THINGS', subB: 'Small moments we collected along the way',
-            tag1: 'A TRAVEL EDITION', tag2: 'On Places, Roads, and Wandering', tag3: 'The Journeys That Make Us', headline: 'OUR JOURNEY, IN COLOR' },
-  event:  { headA: 'OUR BIG DAY', subA: 'The people and moments that made it unforgettable', headB: 'THE DETAILS', subB: 'Every little thing we want to remember',
-            tag1: 'A CELEBRATION EDITION', tag2: 'On Joy, Family, and Milestones', tag3: 'The Day We Never Want to Forget', headline: 'OUR DAY, IN COLOR' },
-  sol:    { headA: 'OUR STORY SO FAR', subA: 'The people, places, and moments that brought us here', headB: 'THE LITTLE THINGS', subB: 'Ordinary moments we keep together',
-            tag1: 'A PERSONAL EDITION', tag2: 'On Memory, Home, and Family', tag3: 'The People Who Make Life Richer', headline: 'OUR STORY, IN COLOR' },
+  travel: { headA: "WHERE I'VE BEEN", subA: 'The places, people, and roads that brought me here', headB: 'GOING SOLO', subB: 'Small moments I collected along the way',
+            tag1: 'A TRAVEL EDITION', tag2: 'On Places, Roads, and Wandering', tag3: 'The Journeys That Make Me', headline: 'MY JOURNEY, IN COLOR' },
+  event:  { headA: 'OUR BIG DAY', subA: 'The two of us, and everyone who celebrated with us', headB: 'THE DETAILS', subB: 'Every little thing we want to remember',
+            tag1: 'A CELEBRATION EDITION', tag2: 'On Love, Joy, and Milestones', tag3: 'The Day We Never Want to Forget', headline: 'OUR DAY, IN COLOR' },
+  sol:    { headA: 'ALL OF US', subA: 'The people who make our house a home', headB: 'THE LITTLE THINGS', subB: 'Ordinary moments we keep together',
+            tag1: 'A SLICE OF LIFE EDITION', tag2: 'On Memory, Home, and Family', tag3: 'The People We Love', headline: 'OUR FAMILY, IN COLOR' },
   family: { headA: 'ALL OF US', subA: 'The people who make our house a home', headB: 'GROWING UP', subB: 'Little ones, big moments, and everyday love',
             tag1: 'A FAMILY EDITION', tag2: 'On Home and Kids', tag3: 'The People We Love', headline: 'OUR FAMILY, IN COLOR' },
   metime: { headA: 'A NIGHT FOR ME', subA: 'The concert I waited for, and every song I sang along to', headB: 'GOING SOLO', subB: 'Small adventures I take just for myself',
@@ -295,7 +295,7 @@ function magGrain(x, W, H, alpha, mode) {
 var MAG_SAMPLE_DIR = '/public/imazine/img/';
 /* build.py mengisi '?v=<kode>' di situs live: kode berubah bila gambar di public/imazine/img berubah, jadi browser tidak memakai salinan lama */
 var MAG_SAMPLE_V = '';
-var MAG_SAMPLE_FIT = { travel: { fx: 0.5, fy: 1, z: 1.05 }, event: { fx: 0.539, fy: 1, z: 1.07 }, sol: { fx: 0.6, fy: 1, z: 1.2 }, family: { fx: 0.5, fy: 1, z: 1.05 }, metime: { fx: 0.5, fy: 1, z: 1.05 } };   /* 28 Nov 2026: travel = teman, event = sendiri, sol = pasangan, family = keluarga */
+var MAG_SAMPLE_FIT = { travel: { fx: 0.5, fy: 1, z: 1.05 }, event: { fx: 0.5, fy: 1, z: 1.05 }, sol: { fx: 0.5, fy: 1, z: 1.05 }, family: { fx: 0.5, fy: 1, z: 1.05 }, metime: { fx: 0.5, fy: 1, z: 1.05 } };   /* 1 Des 2026: travel = sendiri, event = pasangan, sol = keluarga (foto family), family = keluarga */
 var magSamples = {};
 function magSample(catId) {
   if (!MAG_SAMPLE_FIT[catId]) return null;

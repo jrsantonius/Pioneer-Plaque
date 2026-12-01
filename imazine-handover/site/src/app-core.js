@@ -1,32 +1,37 @@
 /* ---------- catalogue ---------- */
 var PRICE = 250000, PRICE_NORMAL = 350000;   /* nilai asli dari server: /api/imazine/config (harga launching; harga normal dicoret) */
 var CATS = [
-  { id: 'travel', name: 'Travel', desc: 'Holidays, road trips, and cities you want to remember.',
+  /* 1 Des 2026 (permintaan user): tiga tema, masing-masing dengan orang yang berbeda di fotonya: Travel = sendiri,
+     Event = berdua pasangan, Slice of Life = bersama keluarga. Tiap tema punya dua gaya Cover Majalah sendiri (mags) dan
+     empat layout isi yang sama (One Photo, Many Photo, Scattered, Text Heavy); keterangannya menyebut acaranya. */
+  { id: 'travel', name: 'Travel', desc: 'Trips you take on your own: the places, the roads, and you.', mags: ['biru', 'segar'],
     cover: { id: 'bali-2026', name: 'Bali 2026', img: 'bali', back: 'bali_back', bg: '#8ad1cd', g: 'Indonesia', note: 'Pantai dan kaki di pasir' },
-    layouts: ['travel-1-scattered-street-notes', 'travel-2-staircase-frames', 'travel-3-postage-doodles', 'travel-4-chapter-index'],
+    layouts: ['travel-a-one-photo', 'travel-b-many-photo', 'travel-c-scattered', 'travel-d-text-heavy'],
     groups: [
       { g: 'Magazine Cover', mag: true, items: [] },
       { g: 'Indonesia', items: ['Yogyakarta', 'Bandung', 'Lombok', 'Labuan Bajo', 'Bromo', 'Raja Ampat', 'Danau Toba', 'Malang', 'Belitung', 'Jakarta', 'Sumba', 'Dieng'] },
       { g: 'Mancanegara', items: ['Jepang', 'Korea Selatan', 'Singapura', 'Thailand', 'Malaysia', 'Vietnam', 'Hong Kong', 'Tiongkok', 'Umrah & Haji', 'Turki', 'Dubai', 'Paris', 'London', 'Swiss', 'Belanda', 'Italia', 'Australia', 'Selandia Baru'] }
     ] },
-  { id: 'event', name: 'Event', desc: 'Big days that only come once: birthdays, weddings, graduations.',
+  { id: 'event', name: 'Event', desc: 'Big days with your partner: the wedding, anniversaries, and every celebration you share.', mags: ['krem', 'noir'],
     cover: { id: 'journey-to-one', name: 'Journey to One', img: 'journey', back: null, bg: '#f7c8b8', g: 'Keluarga', note: 'Kue dengan lilin angka satu' },
-    layouts: ['event-1-classic-frame', 'event-2-gallery-story', 'event-3-monochrome-story', 'event-4-chapter-spread'],
+    layouts: ['event-a-one-photo', 'event-b-many-photo', 'event-c-scattered', 'event-d-text-heavy'],
     groups: [
       { g: 'Magazine Cover', mag: true, items: [] },
       { g: 'Keluarga', items: ['Ulang tahun anak', 'Sweet seventeen', 'Kelahiran & aqiqah', 'Maternity', 'Tedak siten', 'Khitanan', 'Ulang tahun orang tua'] },
       { g: 'Pasangan', items: ['Pernikahan', 'Lamaran', 'Prewedding', 'Anniversary', 'Bridal shower'] },
       { g: 'Perayaan', items: ['Wisuda', 'Lebaran', 'Natal & tahun baru', 'Imlek', 'Reuni', 'Perpisahan sekolah', 'Gathering kantor', 'Konser & festival'] }
     ] },
-  { id: 'sol', name: 'Slice of Life', desc: 'Ordinary days that turn out to be the ones you miss most.',
+  { id: 'sol', name: 'Slice of Life', desc: 'Everyday life with your family: the ordinary days you will miss the most.', mags: ['lukis', 'krem'],
     cover: { id: 'slice-of-life', name: 'Slice of Life', img: 'sol', back: null, bg: '#fef9e6', g: 'Keseharian', note: 'Dua kuntum bunga' },
-    layouts: ['sol-1-postcard-notes', 'sol-2-editorial-magazine', 'sol-3-pressed-taped', 'sol-4-quiet-letters'],
+    layouts: ['sol-a-one-photo', 'sol-b-many-photo', 'sol-c-scattered', 'sol-d-text-heavy'],
     groups: [
       { g: 'Magazine Cover', mag: true, items: [] },
       { g: 'Orang terdekat', items: ['Keluarga', 'Tumbuh kembang anak', 'Sahabat', 'Pasangan', 'Kakek & nenek', 'Anabul'] },
       { g: 'Keseharian', items: ['Rumah', 'Kuliner & ngopi', 'Kampus & kost', 'Kantor', 'Akhir pekan', 'Rekap setahun'] },
       { g: 'Hobi', items: ['Lari & sepeda', 'Mendaki', 'Berkebun', 'Masak', 'Musik', 'Jurnal diri'] }
     ] },
+  /* Family dan Me-Time tidak tampil lagi di beranda sejak 1 Des 2026 (diganti tiga tema di atas). Datanya tetap di sini
+     supaya draf dan pesanan lama dengan tema ini masih bisa dibuka dan dicetak. */
   /* tema keempat (28 Nov 2026, permintaan user): album keluarga. Layoutnya diturunkan dari layout yang ada dengan palet hangat
      (tpl/family-*.json). Sampul ilustrasinya hanya cadangan data, pembeli memilih dari Cover Majalah. */
   { id: 'family', name: 'Family', desc: 'Life at home with the people you love, from the kids growing up to time with grandparents.',
@@ -80,7 +85,7 @@ function coversOf(cat) {
 }
 /* Sampul yang bisa dipilih pembeli. Sampul perangko (art) dihapus dari pilihan per review 18 Nov 2026, tapi datanya tetap
    ada di coversOf supaya halaman album admin masih bisa menampilkan pesanan lama yang memakai sampul perangko. */
-function pickableCovers(cat) { return coversOf(cat).filter(function (c) { return c.mag; }); }   /* review 20 Nov 2026: hanya Cover Majalah; sampul ilustrasi (Bali 2026 dll.) tetap ada di data untuk pesanan lama */
+function pickableCovers(cat) { return coversOf(cat).filter(function (c) { return c.mag && (!cat.mags || cat.mags.indexOf(c.mag) >= 0); }); }   /* 1 Des 2026: tiap tema hanya gaya miliknya (cat.mags); coversOf tetap memuat semua gaya untuk pesanan lama */   /* review 20 Nov 2026: hanya Cover Majalah; sampul ilustrasi (Bali 2026 dll.) tetap ada di data untuk pesanan lama */
 function coverOf(cat, id) { var l = coversOf(cat); return l.filter(function (c) { return c.id === id; })[0] || l.filter(function (c) { return c.id === cat.cover.id; })[0]; }
 var LAYOUTS = {
   'travel-1-scattered-street-notes': { name: 'Scattered Street Notes', desc: 'Photos scattered like travel notes, with a big title for each section.' },
@@ -99,8 +104,29 @@ var LAYOUTS = {
   'family-2-family-portraits': { name: 'Family Portraits', desc: 'Classic frames for family portraits and big moments.' },
   'family-3-growing-up': { name: 'Growing Up', desc: 'Chapters with big numbers, good for the kids growing up year by year.' },
   'family-4-letters-home': { name: 'Letters Home', desc: 'Lots of lines to write on, for notes to the family.' },
-  'metime-1-full-page': { name: 'Full Page', desc: 'One photo on every page, edge to edge, with no text. Your photos tell the story.' }
+  'metime-1-full-page': { name: 'Full Page', desc: 'One photo on every page, edge to edge, with no text. Your photos tell the story.' },
+  /* empat layout isi per tema (1 Des 2026). tpl = desain yang dipakai; id layout tetap per tema supaya teks bawaan (IMZ_COPY)
+     mengikuti tema dari awalan id-nya, dan pesanan menyimpan id ini apa adanya. */
+  'travel-a-one-photo': { name: 'One Photo - Full Page', tpl: 'metime-1-full-page', desc: 'For your solo trips. One photo fills each page, edge to edge, with no text. Best for Full HD photos (1920 × 1080 or larger).' },
+  'travel-b-many-photo': { name: 'Many Photo - Full Page', tpl: 'full-2-many-photo', desc: 'For your solo trips. Two to four photos fill each page, edge to edge. Works with medium HD photos (around 1280 × 720).' },
+  'travel-c-scattered': { name: 'Scattered', tpl: 'travel-1-scattered-street-notes', desc: 'For your solo trips. Photos scattered across the page like travel notes. Works with any kind of photo.' },
+  'travel-d-text-heavy': { name: 'Text Heavy', tpl: 'sol-4-quiet-letters', desc: 'For your solo trips. Lots of lines to write the story behind each place. Works with any kind of photo.' },
+  'event-a-one-photo': { name: 'One Photo - Full Page', tpl: 'metime-1-full-page', desc: 'For big days with your partner. One photo fills each page, edge to edge, with no text. Best for Full HD photos (1920 × 1080 or larger).' },
+  'event-b-many-photo': { name: 'Many Photo - Full Page', tpl: 'full-2-many-photo', desc: 'For big days with your partner. Two to four photos fill each page, edge to edge. Works with medium HD photos (around 1280 × 720).' },
+  'event-c-scattered': { name: 'Scattered', tpl: 'travel-1-scattered-street-notes', desc: 'For big days with your partner. Photos scattered across the page like a party scrapbook. Works with any kind of photo.' },
+  'event-d-text-heavy': { name: 'Text Heavy', tpl: 'sol-4-quiet-letters', desc: 'For big days with your partner. Lots of lines to write about the day, from the vows to the speeches. Works with any kind of photo.' },
+  'sol-a-one-photo': { name: 'One Photo - Full Page', tpl: 'metime-1-full-page', desc: 'For everyday life with your family. One photo fills each page, edge to edge, with no text. Best for Full HD photos (1920 × 1080 or larger).' },
+  'sol-b-many-photo': { name: 'Many Photo - Full Page', tpl: 'full-2-many-photo', desc: 'For everyday life with your family. Two to four photos fill each page, edge to edge. Works with medium HD photos (around 1280 × 720).' },
+  'sol-c-scattered': { name: 'Scattered', tpl: 'travel-1-scattered-street-notes', desc: 'For everyday life with your family. Photos scattered across the page like a family scrapbook. Works with any kind of photo.' },
+  'sol-d-text-heavy': { name: 'Text Heavy', tpl: 'sol-4-quiet-letters', desc: 'For everyday life with your family. Lots of lines to write notes the family can read again later. Works with any kind of photo.' }
 };
+/* layout dengan tpl memakai desain template lain dengan id-nya sendiri (IMZ_TPL tidak ada saat file ini dimuat tanpa data template) */
+if (typeof IMZ_TPL !== 'undefined') Object.keys(LAYOUTS).forEach(function (id) {
+  var L = LAYOUTS[id], b = L.tpl && IMZ_TPL[L.tpl], o = {};
+  if (!b || IMZ_TPL[id]) return;
+  for (var k in b) o[k] = b[k];
+  o.id = id; IMZ_TPL[id] = o;
+});
 function catOf(id) { return CATS.filter(function (c) { return c.id === id; })[0]; }
 function slotCount(tplId) { return IMZ_TPL[tplId].pages.reduce(function (n, p) { return n + p.ph.length; }, 0); }
 
@@ -421,10 +447,10 @@ function newAlbum(tplId, photos) {
    Semua tetap bisa diubah atau dikosongkan pembeli. Pesanan lama tidak tersentuh (data tersimpan dipakai apa adanya). */
 var IMZ_COPY = {
   travel: {
-    title: 'Our Journey', run: 'Travel Journal',
-    heads: ['Into the Unknown', 'First Light', 'On the Road', 'Wander Days', 'Far from Home', 'Golden Hour', 'Off the Map', 'Little Detours', 'Streets & Stories', 'Sea, Sky, Us', 'Postcards', 'The Long Way', 'Local Flavors', 'Same Sun, New Sky', 'Good Company', 'Wanderlust', 'City Nights', 'Slow Mornings', 'Homeward'],
+    title: 'My Journey', run: 'Travel Journal',
+    heads: ['Into the Unknown', 'First Light', 'On the Road', 'Wander Days', 'Far from Home', 'Golden Hour', 'Off the Map', 'Little Detours', 'Streets & Stories', 'Sea, Sky, Me', 'Postcards', 'The Long Way', 'Local Flavors', 'Same Sun, New Sky', 'On My Own', 'Wanderlust', 'City Nights', 'Slow Mornings', 'Homeward'],
     labels: ['Day one', 'Somewhere new', 'Notes', 'Snapshots', 'Next stop', 'Field notes', 'Along the way', 'Souvenirs', 'Out here', 'Window seat', 'Map pins', 'Last day'],
-    paras: ['We packed light and left room for the unexpected.', 'Every street had a story, and we tried to listen to all of them.', 'Some places you visit; others stay with you.', 'The best moments were the ones we never planned.', 'We got lost more than once, and it was worth it every time.', 'Coffee in the morning, wandering all afternoon, laughing until late.', 'New roads, new faces, the same good company.', 'We chased sunsets and caught a few.', 'Long walks, wrong turns, and views that made us stop talking.', 'We took too many photos and still wanted more.', 'This page is for the days we never want to forget.', 'Small cafés, loud markets, quiet beaches.', 'Somewhere between the first flight and the last ride home, it became a story.', 'The map said one thing; our feet said another.', 'Every corner felt like the start of something.', 'We came home tired, sunburnt, and already planning the next one.'],
+    paras: ['I packed light and left room for the unexpected.', 'Every street had a story, and I tried to listen to all of them.', 'Some places you visit; others stay with you.', 'The best moments were the ones I never planned.', 'I got lost more than once, and it was worth it every time.', 'Coffee in the morning, wandering all afternoon, laughing until late.', 'New roads, new faces, the same good company.', 'We chased sunsets and caught a few.', 'Long walks, wrong turns, and views that made us stop talking.', 'We took too many photos and still wanted more.', 'This page is for the days we never want to forget.', 'Small cafés, loud markets, quiet beaches.', 'Somewhere between the first flight and the last ride home, it became a story.', 'The map said one thing; our feet said another.', 'Every corner felt like the start of something.', 'We came home tired, sunburnt, and already planning the next one.'],
     caps: ['First stop', 'Window seat', 'Morning walk', 'Lost, happily', 'Golden hour', 'Street corner', 'Local lunch', 'View from up here', 'Sea breeze', 'Night lights', 'On the way', 'Little detour', 'Best view', 'Rest stop', 'Last sunset', 'Hello, city', 'Back roads', 'Souvenir'],
     pre: 'the road'
   },
@@ -437,11 +463,11 @@ var IMZ_COPY = {
     pre: 'the party'
   },
   sol: {
-    title: 'Ordinary Days', run: 'Slice of Life',
-    heads: ['Little Things', 'Slow Mornings', 'Home', 'Just Us', 'Sunday Feeling', 'Everyday Magic', 'Small Joys', 'In Between', 'The Usual', 'Quiet Hours', 'Good Days', 'Kitchen Table', 'Weekend Mood', 'Simple Things', 'Close to Home', 'Days Like These'],
-    labels: ['Notes', 'Lately', 'Snapshots', 'Today', 'Morning', 'Afternoon', 'Evening', 'Weekend', 'Little moments', 'Favorites', 'At home', 'Out and about'],
-    paras: ['The days that feel ordinary are the ones we miss the most.', 'Coffee, sunlight, and nowhere to be.', 'Nothing special happened, and that was the best part.', 'These are the little moments that make a life.', 'Slow mornings, long talks, and dinners that ran late.', 'We never planned these photos; we just did not want to forget.', 'Home is wherever these people are.', 'Some days are made of small things done together.', 'A quiet record of the days in between the big ones.', 'The light in the kitchen, the cat on the sofa, the same old jokes.', 'Ordinary days, written down so they stay a little longer.', 'This page is for the everyday that we love.'],
-    caps: ['Morning light', 'Coffee first', 'Lazy Sunday', 'At home', 'Kitchen table', 'Window seat', 'Little walk', 'Just us', 'Favorite corner', 'Evening', 'Home cooked', 'Weekend', 'Quiet hour', 'Simple joy', 'Out and about', 'Good day'],
+    title: 'Our Family', run: 'Slice of Life',
+    heads: ['Home', 'All of Us', 'Growing Up', 'Sunday Lunch', 'Family Time', 'Little Ones', 'With Grandma', 'Home Again', 'Together', 'Our Days', 'Firsts', 'Weekend Plans', 'Story Time', 'Big Hugs', 'Every Year', 'Love Lives Here'],
+    labels: ['Notes', 'At home', 'Snapshots', 'Lately', 'Firsts', 'Weekend', 'Little moments', 'Favorites', 'Together', 'Family trip', 'Growing up', 'This year'],
+    paras: ['Home is wherever these people are.', 'The kids grow up fast, so we keep a few pages of it here.', 'Noisy dinners, bedtime stories, and a lot of laughing.', 'These are the people who make an ordinary day feel like home.', 'We took these photos so the little ones can look back one day.', 'Sunday mornings, family trips, and the long drive home.', 'Every year the table gets a little louder, and we love it.', 'From first steps to first days of school.', 'Grandma’s cooking, cousins everywhere, and nobody wants to go home.', 'A record of the years we spent growing up together.', 'Some of the best days happened right here at home.', 'This page is for the family we love.'],
+    caps: ['All of us', 'Sunday lunch', 'First steps', 'Bedtime story', 'With Grandma', 'Big hug', 'Family trip', 'At home', 'Little one', 'Birthday', 'Weekend', 'Morning', 'Laughing', 'Together', 'Growing up', 'Home again'],
     pre: 'home'
   },
   family: {

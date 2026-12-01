@@ -1000,14 +1000,5 @@ body[data-view="studio"] .toast, body[data-view="preview"] .toast { bottom: auto
   .tips-dots { margin-top: 0; }
 }
 
-/* ---------- tema Family (28 Nov 2026): empat tema, empat sampul contoh ----------
-   desktop: kartu tema 2 x 2 (empat kolom terlalu sempit untuk sampul + spread); hero: sampul keempat menunggu di belakang */
-@media (min-width: 1000px) { .themes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.mag[data-pos="3"] { z-index: 0; --sx: 0%; --rot: 5deg; --sc: .74; filter: brightness(.62) saturate(.8); }
-/* tema Me-Time (1 Des 2026): sampul kelima menunggu paling belakang; kartu tema kelima mengisi baris terakhir selebar dua kolom */
-.mag[data-pos="4"] { z-index: -1; --sx: 0%; --rot: -6deg; --sc: .68; filter: brightness(.5) saturate(.75); }
-@media (min-width: 1000px) { .theme:nth-child(5):last-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 10px); } }
-.hv-chips { gap: 1.2cqw; }
-.hv-chips span { padding: 1.3cqw 2.2cqw; font-size: max(8px, 3cqw); }
-/* lima tab sampul contoh (Me-Time, 1 Des 2026): satu baris; di layar sangat sempit barisnya bisa digeser */
-@media (max-width: 520px) { .mag-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; } .mag-tabs::-webkit-scrollbar { display: none; } .mag-tabs button { flex: 0 0 auto; padding: 0 8px; font-size: 12.5px; white-space: nowrap; } }
+/* Tema Family (28 Nov 2026) dan Me-Time (1 Des 2026) tidak tampil lagi di beranda sejak 1 Des 2026: kembali ke tiga kartu
+   tema sebaris dan tiga sampul contoh di hero, jadi aturan kartu 2 x 2, sampul keempat/kelima, dan tab yang digeser dihapus. */

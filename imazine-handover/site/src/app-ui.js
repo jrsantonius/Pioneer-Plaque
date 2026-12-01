@@ -103,10 +103,10 @@ function busy(on, done, of, frac) {
    Each card in the markup shows the theme's sample cover; here an open spread of the theme's first layout is added,
    filled with AI sample photos (img/pv-*.webp), so the buyer sees what that kind of album looks like before choosing. */
 var HOME_COVER = { travel: 'mag-segar', event: 'mag-noir', sol: 'mag-lukis', family: 'mag-krem', metime: 'mag-biru' };   /* the sample cover each card shows: picking the theme starts on it */
-var PV_DIM = {
-  travel: [[416, 560], [560, 364], [560, 408], [417, 560], [560, 332], [560, 376]],
-  event: [[560, 391], [560, 360], [560, 454], [560, 387], [560, 180], [560, 383]],
-  sol: [[440, 560], [560, 397], [560, 376], [560, 385], [560, 375], [560, 180]],
+var PV_DIM = {   /* foto contoh isi; 1 Des 2026: travel = sendiri, event = pasangan, sol = keluarga */
+  travel: [[376, 560], [560, 373], [376, 560], [560, 373]],
+  event: [[376, 560], [560, 373], [376, 560], [560, 373]],
+  sol: [[313, 560], [376, 560], [376, 560], [560, 313]],
   family: [[313, 560], [376, 560], [376, 560], [560, 313]],
   metime: [[376, 560], [376, 560], [376, 560], [376, 560]]
 };
@@ -160,8 +160,8 @@ function pickCat(id) {
 
 /* ---------- setup: sampul (sekaligus tema) → gaya → foto ---------- */
 var SETUP = {
-  sampul: { n: 1, h: 'Choose your cover.', sub: function (cat) { return t('Five magazine-style covers for your {theme} album. The cover uses your own photo; the people in these samples were made with AI.', { theme: cat.name }); }, back: 'Change theme' },
-  gaya: { n: 1, h: 'Choose a layout.', sub: 'Every layout has 40 pages. They differ in how photos are arranged and how much room there is to write.', back: 'Cover' },
+  sampul: { n: 1, h: 'Choose your cover.', sub: function (cat) { return t('Two magazine-style covers for your {theme} album. The cover uses your own photo; the people in these samples were made with AI.', { theme: cat.name }); }, back: 'Change theme' },
+  gaya: { n: 1, h: 'Choose a layout.', sub: 'Every layout has 40 pages. Each one says what kind of photos it suits best.', back: 'Cover' },
   cara: { n: 2, h: 'How do you want to add your photos?', sub: function () { return t('This layout holds {n} photos. You can change or add photos any time in the editor.', { n: slotCount(S.layout) }); }, back: 'Change layout' },
   foto: { n: 2, h: 'Now, upload your photos.', sub: function () { return t('This layout needs {n} photos. Upload them all now, then you’ll arrange your album on the next screen.', { n: slotCount(S.layout) }); }, back: 'Change layout' }
 };
@@ -2290,7 +2290,7 @@ drawHome();
 function initLanding() {
   var stack = $('#mag-stack'), stage = $('#hero-stage');
   if (!stack) return;
-  var order = ['travel', 'event', 'sol', 'family', 'metime'], timer = 0, paused = false, still = calc();
+  var order = ['travel', 'event', 'sol'], timer = 0, paused = false, still = calc();
   function calc() { return calm.matches; }
   function front() { return order[0]; }
   function place() {
