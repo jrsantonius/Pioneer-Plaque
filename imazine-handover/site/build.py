@@ -50,7 +50,10 @@ SITE_HEAD = ('<!doctype html><html lang="en" class="pay"><head><meta charset="ut
              '<meta name="description" content="A printed A4 photo album, 40 pages. Pick a magazine-style cover, upload your photos, and we lay them out into an album. Available in English and Bahasa Indonesia.">'
              '<meta name="theme-color" content="#000000">'
              '<link rel="icon" type="image/png" sizes="64x64" href="/public/images/tis-icon-64.png">'
-             '<link rel="apple-touch-icon" href="/public/images/tis-icon-180.png">'
+             # bisa dipasang sebagai aplikasi (PWA) dan dibungkus jadi aplikasi Android/iOS di imazine-app/ (1 Des 2026)
+             '<link rel="manifest" href="/public/imazine/manifest.webmanifest">'
+             '<link rel="apple-touch-icon" href="/public/imazine/img/app-icon-180.png">'
+             '<meta name="apple-mobile-web-app-title" content="Imazine"><meta name="mobile-web-app-capable" content="yes">'
              # pratinjau link di WhatsApp/IG/Facebook (audit 28 Nov 2026): gambar 1200x630 di public/imazine/img/og-imazine.jpg
              '<link rel="canonical" href="https://theinnovatorsstudio.id/imazine">'
              '<meta property="og:type" content="website"><meta property="og:site_name" content="Imazine · The Innovators Studio">'

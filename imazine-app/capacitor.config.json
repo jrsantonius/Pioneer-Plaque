@@ -1,0 +1,32 @@
+{
+  "appId": "id.theinnovatorsstudio.imazine",
+  "appName": "Imazine",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "appendUserAgent": "ImazineApp/1.0",
+  "server": {
+    "url": "https://theinnovatorsstudio.id/imazine",
+    "allowNavigation": ["theinnovatorsstudio.id", "*.myr.id", "myr.id", "*.mayar.id", "mayar.id", "*.mayar.link", "mayar.link"],
+    "errorPath": "index.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#000000",
+      "showSpinner": false
+    },
+    "SystemBars": {
+      "insetsHandling": "native"
+    }
+  }
+}

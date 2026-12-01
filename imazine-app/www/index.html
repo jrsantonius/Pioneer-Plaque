@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Imazine</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; margin: 0; background: #000; color: #fff; font: 16px/1.5 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+  main { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+         padding: calc(24px + env(safe-area-inset-top)) 28px calc(24px + env(safe-area-inset-bottom)); }
+  .logo { font-size: 44px; letter-spacing: -.5px; margin: 0 0 28px; }
+  .logo i { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.2em; }
+  .logo b { font-weight: 800; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { margin: 0 0 28px; color: #b9b9b4; max-width: 320px; }
+  button { font: inherit; font-weight: 700; color: #000; background: #fff; border: 0; border-radius: 999px; padding: 14px 28px; min-height: 48px; cursor: pointer; }
+</style>
+</head>
+<body>
+<!-- Ditampilkan aplikasi saat theinnovatorsstudio.id/imazine tidak bisa dimuat (tidak ada internet, server sibuk). -->
+<main>
+  <div class="logo" aria-label="imazine"><i>ima</i><b>zine</b></div>
+  <h1>Tidak ada koneksi internet</h1>
+  <p>Imazine butuh internet untuk membuka album dan mengunggah foto. Periksa Wi-Fi atau data seluler, lalu coba lagi.</p>
+  <button type="button" onclick="location.replace('https://theinnovatorsstudio.id/imazine')">Coba lagi</button>
+</main>
+</body>
+</html>
