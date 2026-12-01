@@ -28,6 +28,7 @@
 </svg>
 
 <a class="skip" href="#main">Skip to main content</a>
+<p class="kol-bar" id="kol-bar" role="status" hidden></p>
 
 <header class="top" id="top" data-safe>
   <div class="top-in">
@@ -349,6 +350,11 @@
           <label class="fld-l" for="f-mail">Email</label>
           <input class="in" id="f-mail" name="email" type="email" inputmode="email" autocomplete="email" placeholder="name@email.com" aria-describedby="h-mail e-mail">
           <div class="fld-msg"><p class="hint" id="h-mail">So we can send you updates about your album.</p><p class="err" id="e-mail" hidden></p></div>
+        </div>
+        <div class="fld" data-kol hidden>
+          <label class="fld-l" for="f-addr">Shipping address</label>
+          <textarea class="in" id="f-addr" name="address" rows="3" maxlength="500" autocomplete="street-address" aria-describedby="h-addr e-addr"></textarea>
+          <div class="fld-msg"><p class="hint" id="h-addr">Street, house number, district, city, and postal code. We ship your album here.</p><p class="err" id="e-addr" hidden></p></div>
         </div>
         <div class="fld">
           <label class="fld-l" for="f-note">Note for the print team <span class="opt">(optional)</span></label>

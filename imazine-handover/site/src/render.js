@@ -162,7 +162,15 @@ function renderPage(album, pi, mode) {
   });
   if (thumb) {
     P.pa.forEach(function (pa, pi2) {
-      if (pa.rule || (st.txHide && !st.pa[pi2])) return;
+      if (pa.rule) {   /* garis untuk tulisan tangan (Text Heavy, 1 Des 2026): digambar juga di gambar mini */
+        for (var r = 0; r < pa.n; r++) {
+          var rl = h('span', 'cp-bar');
+          rl.style.cssText = 'left:' + pct(pa.x, 1000) + ';top:' + pct(pa.y + (r + 1) * pa.lh, PAGE_H) + ';width:' + pct(pa.w, 1000) + ';height:' + pct(Math.max(pa.rule.w, 3), PAGE_H) + ';background:' + pa.rule.c;
+          put(rl, 'pa' + pi2);
+        }
+        return;
+      }
+      if (st.txHide && !st.pa[pi2]) return;
       pa.bars.forEach(function (b) {
         var bar = h('span', 'cp-bar');
         bar.style.cssText = 'left:' + pct(b[0], 1000) + ';top:' + pct(b[1], PAGE_H) + ';width:' + pct(b[2], 1000) + ';height:' + pct(pa.bh, PAGE_H) + ';background:' + pa.c;
@@ -186,6 +194,8 @@ function renderPage(album, pi, mode) {
         ln.style.cssText = 'top:' + pct((r + 1) * pa.lh, boxH) + ';border-top:' + Math.max(pa.rule.w / 10, 0.12).toFixed(2) + 'cqw solid ' + pa.rule.c;
         box.appendChild(ln);
       }
+      /* garis kosong di editor: petunjuk bahwa garisnya bisa diklik untuk mengetik (tidak ikut tercetak) */
+      if (!val && edit) box.appendChild(h('span', 'pa-hint', t(typeof clickWord === 'function' && clickWord() === 'Tap' ? 'Tap to type, or leave it blank to write by hand' : 'Click to type, or leave it blank to write by hand')));
     } else if (!val && edit) {
       pa.bars.forEach(function (b) {
         var bar = h('span', 'pa-bar');
@@ -194,10 +204,10 @@ function renderPage(album, pi, mode) {
       });
     }
     if (val || edit) {   /* in edit mode an empty paragraph still gets its text node, so it can be typed into on the page */
-      var t = h('span', 'pa-t', val);
+      var pt = h('span', 'pa-t', val);
       var fs = Math.min(pa.lh * 0.52, 46), SP = textStyle(album, pi, 'pa', i);
-      t.style.cssText = styleCss(SP) + ';line-height:' + (pa.lh / fs).toFixed(3) + ';text-align:' + (SP.a === 'r' ? 'right' : SP.a === 'c' ? 'center' : 'left') + ';text-transform:' + (SP.up ? 'uppercase' : 'none') + (pa.rule ? ';padding-top:' + pct(pa.lh * 0.16, pa.w) : '');
-      box.appendChild(t);
+      pt.style.cssText = styleCss(SP) + ';line-height:' + (pa.lh / fs).toFixed(3) + ';text-align:' + (SP.a === 'r' ? 'right' : SP.a === 'c' ? 'center' : 'left') + ';text-transform:' + (SP.up ? 'uppercase' : 'none') + (pa.rule ? ';padding-top:' + pct(pa.lh * 0.16, pa.w) : '');
+      box.appendChild(pt);
     }
     put(box, 'pa' + i);
   });

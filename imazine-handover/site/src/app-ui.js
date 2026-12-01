@@ -105,7 +105,7 @@ function busy(on, done, of, frac) {
 var HOME_COVER = { travel: 'mag-segar', event: 'mag-noir', sol: 'mag-lukis', family: 'mag-krem', metime: 'mag-biru' };   /* the sample cover each card shows: picking the theme starts on it */
 var PV_DIM = {   /* foto contoh isi; 1 Des 2026: travel = sendiri, event = pasangan, sol = keluarga */
   travel: [[376, 560], [560, 373], [376, 560], [560, 373]],
-  event: [[376, 560], [560, 373], [376, 560], [560, 373]],
+  event: [[376, 560], [560, 373], [376, 560], [560, 373], [376, 560]],
   sol: [[313, 560], [376, 560], [376, 560], [560, 313]],
   family: [[313, 560], [376, 560], [376, 560], [560, 313]],
   metime: [[376, 560], [376, 560], [376, 560], [376, 560]]
@@ -118,6 +118,13 @@ function pvSpread(album) {
   for (var p = 1; p + 1 < album.pages.length; p += 2) { var a = album.pages[p].slots.length, b = album.pages[p + 1].slots.length; if (a && b && a + b >= 3) return [p, p + 1]; }
   return [1, 2];
 }
+/* Kartu tema beranda (1 Des 2026, permintaan user): tiap tema memperlihatkan layout isi yang berbeda di dua halaman
+   dalamnya, lengkap dengan teks contoh. spread = indeks halaman album yang ditampilkan (jumlah bingkainya <= foto contoh). */
+var HOME_CARD = {
+  travel: { layout: 'travel-c-scattered', spread: [7, 8] },
+  event: { layout: 'event-b-many-photo', spread: [3, 4] },
+  sol: { layout: 'sol-e-text-heavy', spread: [3, 4] }
+};
 function drawHome() {
   $$('.theme').forEach(function (b) {
     var id = b.dataset.theme, cat = catOf(id), box = $('[data-spread]', b);
@@ -126,7 +133,7 @@ function drawHome() {
       carry($('.theme-cover', b)); pickCat(id);
     });
     var paint = function () {
-      var album = newAlbum(cat.layouts[0], pvPhotos(id)), sp = pvSpread(album), k = 0;
+      var hc = HOME_CARD[id], album = newAlbum(hc ? hc.layout : cat.layouts[0], pvPhotos(id), true), sp = hc ? hc.spread : pvSpread(album), k = 0;
       sp.forEach(function (pi) { album.pages[pi].slots.forEach(function (s, si) { setSlot(album, pi, si, k++ % album.photos.length); }); });
       box.textContent = '';
       sp.forEach(function (pi) { box.appendChild(renderPage(album, pi, 'thumb')); });
@@ -1901,7 +1908,7 @@ function firstBlankTextPage() {
   for (var p = 0; p < S.album.pages.length; p++) {
     var P = S.album.tpl.pages[p], st = S.album.pages[p];
     if (st.txHide) continue;
-    if (P.tx.some(function (t, i) { return t.k === 'e' && !t.add && !st.tx[i]; }) || P.pa.some(function (x, i) { return !st.pa[i]; })) return p;
+    if (P.tx.some(function (t, i) { return t.k === 'e' && !t.add && !st.tx[i]; }) || P.pa.some(function (x, i) { return !st.pa[i] && !x.rule; })) return p;
   }
   return 0;
 }
@@ -1943,7 +1950,7 @@ $('#pv-book').addEventListener('pointerup', function (e) {
 /* Foto contoh boleh dipesan? Selalu di localhost; di situs asli hanya saat server mengizinkan (IMAZINE_ALLOW_SAMPLES, untuk uji).
    Pesanan seperti itu ditandai UJI di admin. */
 var ALLOW_SAMPLE = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-var PAY = true;   /* pembayaran Mayar; bawaan hidup seperti di server live (28 Nov 2026: cegah konten bergeser saat config tiba), nilai asli dari /api/imazine/config */
+var PAY = !KOL;   /* halaman KOL: tanpa pembayaran. Pembayaran Mayar; bawaan hidup seperti di server live (28 Nov 2026: cegah konten bergeser saat config tiba), nilai asli dari /api/imazine/config */
 function applyPay() {
   document.documentElement.classList.toggle('pay', PAY);
   $('#h-mail').textContent = PAY ? 'We fill it into the payment form for you, so you only type it once.' : 'So we can send you updates about your album.';
@@ -1953,7 +1960,7 @@ var cfgLoaded = false, MIN_PHOTOS = 20, MAX_PHOTOS = 240, PAY_MIN = 120;   /* ni
 /* Open PO per batch (meeting 28 Nov 2026, kuota 100 album): server menutup penjualan saat kuota habis atau ditutup tim.
    SALE_LEFT = sisa album di batch ini, membatasi jumlah album di checkout. Server tetap memeriksa ulang saat pesanan dibuat. */
 var SALE_OPEN = true, SALE_LEFT = 20;
-function qtyMax() { return Math.max(1, Math.min(20, SALE_LEFT)); }
+function qtyMax() { return KOL ? 1 : Math.max(1, Math.min(20, SALE_LEFT)); }   /* satu pesanan KOL = satu album */
 function applySale(open, left) {
   SALE_OPEN = open; if (typeof left === 'number') SALE_LEFT = left;
   document.documentElement.classList.toggle('sold-out', !open);
@@ -1982,12 +1989,12 @@ function loadConfig() {
     if (c.price > 0) PRICE = c.price;
     if (typeof c.priceNormal === 'number') PRICE_NORMAL = c.priceNormal;
     drawPrices();
-    if (typeof c.payment === 'boolean' && c.payment !== PAY) { PAY = c.payment; applyPay(); }
+    if (!KOL && typeof c.payment === 'boolean' && c.payment !== PAY) { PAY = c.payment; applyPay(); }
     if (c.samples === true) { ALLOW_SAMPLE = true; if (S.view === 'studio' && S.album) drawProgress(); drawCoverPick(); }
     if (c.minPhotos > 0) MIN_PHOTOS = c.minPhotos;
     if (c.maxPhotos >= MIN_PHOTOS) MAX_PHOTOS = c.maxPhotos;
     if (c.payMinutes > 0) { PAY_MIN = c.payMinutes; var pm = $('#pay-min'); if (pm) pm.textContent = payMinText(); }
-    if (c.sale && typeof c.sale.open === 'boolean') applySale(c.sale.open, c.sale.left);
+    if (!KOL && c.sale && typeof c.sale.open === 'boolean') applySale(c.sale.open, c.sale.left);   /* album KOL tidak memakai kuota Open PO */
     if (S.view === 'checkout' && S.album) drawCheckout();
   }).catch(function () { /* tanpa server: pakai angka bawaan */ });
 }
@@ -2013,12 +2020,13 @@ $('#qty-dn').addEventListener('click', function () { S.qty = clamp(S.qty - 1, 1,
 $('#qty-up').addEventListener('click', function () { S.qty = clamp(S.qty + 1, 1, qtyMax()); subState = null; drawCheckout(); });
 $('#co-back').addEventListener('click', function () { subState = null; go('preview', 'pv-h'); });
 var RULES = {
+  address: function (v) { return v.trim().length >= 10 ? '' : 'Please write the full shipping address, with the city and postal code.'; },
   name: function (v) { return v.trim().length >= 2 ? '' : 'Please write your name first.'; },
   whatsapp: function (v) { return v.replace(/\D/g, '').length >= 9 ? '' : 'That WhatsApp number looks incomplete. Example: 081234567890.'; },
   email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? '' : 'That email looks incomplete. Example: name@email.com.'; }
 };
-var FIELD = { name: 'f-name', whatsapp: 'f-wa', email: 'f-mail' }, ERR = { name: 'e-name', whatsapp: 'e-wa', email: 'e-mail' }, HINT = { name: 'h-name', whatsapp: 'h-wa', email: 'h-mail' };
-function activeFields() { return ['name', 'whatsapp', 'email']; }
+var FIELD = { name: 'f-name', whatsapp: 'f-wa', email: 'f-mail', address: 'f-addr' }, ERR = { name: 'e-name', whatsapp: 'e-wa', email: 'e-mail', address: 'e-addr' }, HINT = { name: 'h-name', whatsapp: 'h-wa', email: 'h-mail', address: 'h-addr' };
+function activeFields() { return KOL ? ['name', 'whatsapp', 'email', 'address'] : ['name', 'whatsapp', 'email']; }   /* KOL: alamat diisi di sini (tidak lewat Mayar) */
 function checkField(k) {
   var inp = $('#' + FIELD[k]), msg = RULES[k](inp.value), er = $('#' + ERR[k]);
   er.textContent = msg; er.hidden = !msg; $('#' + HINT[k]).hidden = !!msg;
@@ -2226,8 +2234,9 @@ $('#co-form').addEventListener('submit', function (e) {
   var order = {
     customer: {
       email: $('#f-mail').value.trim(), note: $('#f-note').value.trim(),
-      name: $('#f-name').value.trim(), whatsapp: $('#f-wa').value.trim()
+      name: $('#f-name').value.trim(), whatsapp: $('#f-wa').value.trim(), address: KOL ? $('#f-addr').value.trim() : undefined
     },
+    kol: KOL || undefined,
     product: { size: 'A4', pages: 40, paper: 'Art Carton 190 gsm', cover: 'Soft Cover', binding: 'Jilid binding', qty: S.qty },
     category: cat.id, cover: curCover().id, coverName: curCover().name, template: S.layout,
     magCover: curCover().mag ? magOrderInfo(cat) : undefined,
@@ -2357,3 +2366,15 @@ function initLanding() {
 initLanding();
 fixWidows(document);
 loadConfig();
+/* Halaman KOL: tanpa harga dan pembayaran, ada kolom alamat, dan sapaan untuk KOL-nya. Kalau link sudah tidak berlaku
+   (dipakai habis atau dimatikan saat halaman terbuka), kirim album ditahan dengan pesan yang jelas. */
+if (KOL) {
+  applyPay();
+  $$('[data-kol]').forEach(function (n) { n.hidden = false; });
+  fetch('/api/imazine/kol/' + KOL, { cache: 'no-store' }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (j) {
+    var bar = $('#kol-bar');
+    if (j && j.ok) { bar.textContent = t('KOL page for {name}: your album is free, no payment needed. We ship it to the address you fill in at the end.', { name: j.name }); bar.hidden = false; return; }
+    bar.textContent = t('This KOL link is no longer valid. Please ask the Imazine team for a new link.'); bar.classList.add('is-bad'); bar.hidden = false;
+    applySale(false, 0);
+  }).catch(function () { /* tanpa server: tetap bisa mencoba, server memeriksa lagi saat album dikirim */ });
+}

@@ -9,6 +9,7 @@
  * POST /api/imazine/orders/{no}/checkout?t=         pesanan siap dibayar: beri link produk fisik Mayar dan batas bayar
  * GET  /api/imazine/orders/{no}/status?t=           status pesanan untuk halaman pembeli
  * POST /api/imazine/webhook/{token}                 notifikasi pembayaran dari Mayar
+ * GET  /api/imazine/kol/{code}                      link KOL masih berlaku? (nama KOL, sisa album)
  */
 
 require_once __DIR__ . '/../includes/imazine.php';
@@ -23,6 +24,11 @@ function imazineApi(string $uri, string $method): void {
     if (preg_match('#^/api/imazine/orders/(IMZ-[A-Z0-9]{6})/checkout$#', $uri, $m) && $method === 'POST') imzCheckout($m[1]);
     if (preg_match('#^/api/imazine/orders/(IMZ-[A-Z0-9]{6})/status$#', $uri, $m) && $method === 'GET') imzStatus($m[1]);
     if (preg_match('#^/api/imazine/webhook/([A-Za-z0-9_-]{16,})$#', $uri, $m) && $method === 'POST') imzWebhook($m[1]);
+    if (preg_match('#^/api/imazine/kol/([A-Za-z0-9]{20,40})$#', $uri, $m) && $method === 'GET') {
+        $k = imzKol($m[1]);
+        if (!$k) jsonResponse(['ok' => false, 'error' => 'Link KOL ini sudah tidak berlaku. Hubungi tim Imazine untuk link baru.'], 404);
+        jsonResponse(['ok' => true, 'name' => $k['label'], 'left' => (int) $k['max_albums'] - (int) $k['used']]);
+    }
     jsonResponse(['error' => 'Tidak ditemukan'], 404);
 }
 
@@ -64,7 +70,15 @@ function imzCreateOrder(): void {
     $qty = (int) ($p['qty'] ?? 0);
     $photos = is_array($in['photos'] ?? null) ? array_values($in['photos']) : [];
 
+    // Album KOL (1 Des 2026): lewat link /imazine/kol/{code}, tanpa pembayaran. Alamat kirim diisi di form karena tidak lewat Mayar.
+    $kolCode = imzStr($in['kol'] ?? '', 40);
+    $kol = $kolCode !== '' ? imzKol($kolCode) : null;
+    if ($kolCode !== '' && !$kol) jsonResponse(['error' => 'Link KOL ini sudah tidak berlaku. Hubungi tim Imazine untuk link baru.'], 403);
+    $address = $kol ? imzStr($c['address'] ?? '', 500) : '';
+
     $err = [];
+    if ($kol && mb_strlen($address) < 10) $err['address'] = 'Alamat kirim belum lengkap';
+    if ($kol && $qty !== 1) $err['qty'] = 'Satu pesanan KOL berisi satu album';
     if (!isValidEmail($email)) $err['email'] = 'Email belum benar';
     if (mb_strlen($name) < 2) $err['name'] = 'Nama belum diisi';
     if (strlen(preg_replace('/\D/', '', $wa)) < 9) $err['whatsapp'] = 'Nomor WhatsApp belum benar';
@@ -79,7 +93,7 @@ function imzCreateOrder(): void {
 
     imzPurgeStale();
     // Kuota Open PO (pesanan uji tidak dihitung dan tidak ditolak). Dicek lagi saat checkout, karena unggah foto butuh waktu.
-    if (!$isTest && ($no = imzSaleCheck($qty))) jsonResponse($no[1], $no[0]);
+    if (!$isTest && !$kol && ($no = imzSaleCheck($qty))) jsonResponse($no[1], $no[0]);   // album KOL tidak memakai kuota Open PO
     // Pembatasan laju: satu alamat IP tidak boleh membuat pesanan tanpa batas (mencegah disk penuh).
     $ipHash = hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . '|imazine');
     $cnt = imzDb()->prepare("SELECT COUNT(*) FROM imazine_orders WHERE ip_hash = ? AND created_at > datetime('now','localtime','-1 hour')");
@@ -87,7 +101,7 @@ function imzCreateOrder(): void {
     if (IMAZINE_RATE_PER_HOUR > 0 && (int) $cnt->fetchColumn() >= IMAZINE_RATE_PER_HOUR) jsonResponse(['error' => 'Terlalu banyak pesanan dari jaringan ini. Coba lagi satu jam lagi.'], 429);
     $orderNo = imzNewOrderNo();
     $token = bin2hex(random_bytes(16));
-    $unit = IMAZINE_PRICE;
+    $unit = $kol ? 0 : IMAZINE_PRICE;   // album KOL gratis
     $total = $unit * $qty;   // harga album x jumlah, dihitung server (ongkir JNE dihitung Mayar sesuai alamat pembeli)
 
     // Simpan data pesanan apa adanya (tata letak, teks, fokus foto), tapi angka uang dari server.
@@ -96,12 +110,13 @@ function imzCreateOrder(): void {
     $in['product'] = ['size' => 'A4', 'pages' => 40, 'paper' => 'Art Carton 190 gsm', 'cover' => 'Soft Cover', 'binding' => 'Jilid binding', 'unitPrice' => $unit, 'qty' => $qty, 'total' => $total];
     $in['customer']['whatsapp'] = $wa;
     if ($isTest) $in['test'] = true; else unset($in['test']);
-    unset($in['customer']['address']);   // alamat hanya ada di Mayar
+    unset($in['customer']['address'], $in['kol']);   // alamat hanya ada di Mayar (kecuali pesanan KOL, disimpan di kolom address)
+    if ($kol) $in['kol'] = ['code' => $kol['code'], 'label' => $kol['label']];
 
     imzDb()->prepare('INSERT INTO imazine_orders
-        (order_no, token, status, name, whatsapp, email, note, qty, unit_price, total, photo_count, cover_name, order_json, ip_hash, created_ts)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')->execute([
-        $orderNo, $token, 'draf', $name, $wa, $email, imzStr($c['note'] ?? '', 300),
+        (order_no, token, status, name, whatsapp, email, note, address, qty, unit_price, total, photo_count, cover_name, order_json, ip_hash, created_ts)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')->execute([
+        $orderNo, $token, 'draf', $name, $wa, $email, imzStr($c['note'] ?? '', 300), $address,
         $qty, $unit, $total, count($photos), imzStr($in['coverName'] ?? '', 100), json_encode($in, JSON_UNESCAPED_UNICODE), $ipHash, time(),
     ]);
     jsonResponse(['orderNo' => $orderNo, 'token' => $token, 'photoCount' => count($photos), 'unitPrice' => $unit, 'total' => $total, 'payMinutes' => IMAZINE_PAY_MINUTES], 201);
@@ -193,6 +208,15 @@ function imzCheckout(string $orderNo): void {
     if ($missing) jsonResponse(['error' => 'Masih ada foto yang belum terunggah', 'missing' => $missing], 409);
     $info = json_decode((string) $o['order_json'], true);
     if (is_array($info['magCover'] ?? null) && (!imzCoverFile($orderNo, 'render') || !imzCoverFile($orderNo, 'photo'))) jsonResponse(['error' => 'Sampul majalah belum terunggah. Coba kirim lagi.', 'missing' => ['cover']], 409);
+    // Album KOL: tanpa pembayaran dan tanpa kuota Open PO; satu jatah link dipakai saat album terkirim.
+    if (is_array($info['kol'] ?? null)) {
+        if ($o['status'] !== 'draf') jsonResponse(['error' => 'Album ini sudah terkirim'], 409);
+        imzDb()->exec('BEGIN IMMEDIATE');
+        if (!imzKolUse((string) ($info['kol']['code'] ?? ''))) { imzDb()->exec('ROLLBACK'); jsonResponse(['error' => 'Link KOL ini sudah tidak berlaku. Hubungi tim Imazine untuk link baru.'], 403); }
+        if (!imzMarkSubmitted($orderNo, 'kol')) { imzDb()->exec('ROLLBACK'); jsonResponse(['error' => 'Album ini sudah terkirim'], 409); }
+        imzDb()->exec('COMMIT');
+        jsonResponse(['orderNo' => $orderNo, 'submitted' => true, 'next' => '/imazine/pesanan/' . $orderNo . '?t=' . $o['token']]);
+    }
     // Kuota Open PO: pesanan draf baru mengambil slot di sini. Yang sudah menunggu bayar sudah memegang slotnya.
     // BEGIN IMMEDIATE: dua pembeli yang checkout bersamaan untuk slot terakhir tidak sama-sama lolos.
     $hold = $o['status'] === 'draf' && empty($info['test']);
@@ -222,7 +246,7 @@ function imzStatus(string $orderNo): void {
     if (!imzTokenOk($o, $_GET['t'] ?? null)) jsonResponse(['error' => 'Tidak berhak'], 403);
     jsonResponse([
         'orderNo' => $o['order_no'], 'status' => $o['status'], 'name' => $o['name'], 'cover' => $o['cover_name'],
-        'qty' => (int) $o['qty'], 'total' => (int) $o['total'], 'noPay' => $o['paid_method'] === 'tanpa_bayar', 'paidAt' => $o['paid_at'], 'paidAmount' => $o['paid_amount'] !== null ? (int) $o['paid_amount'] : null,
+        'qty' => (int) $o['qty'], 'total' => (int) $o['total'], 'noPay' => $o['paid_method'] === 'tanpa_bayar' || $o['paid_method'] === 'kol', 'paidAt' => $o['paid_at'], 'paidAmount' => $o['paid_amount'] !== null ? (int) $o['paid_amount'] : null,
         'payUrl' => $o['status'] === 'menunggu_bayar' && IMAZINE_MAYAR_URL !== '' ? imzPayUrl($o) : null,
         'payBefore' => $o['status'] === 'menunggu_bayar' && $o['pay_deadline'] ? (int) $o['pay_deadline'] : null,
         // Pembayaran sudah masuk tapi belum bisa dicocokkan otomatis (mis. nominal beda): tim mengeceknya.

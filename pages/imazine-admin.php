@@ -12,6 +12,7 @@
  *   POST /imazine/admin/massal                hapus / tandai status pengiriman untuk beberapa pesanan sekaligus
  *   POST /imazine/admin/pesanan/{no}/pengiriman   ubah status pengiriman satu pesanan
  *   POST /imazine/admin/batch                 Open PO: ubah kuota, buka / tutup penjualan, mulai batch baru
+ *   /imazine/admin/kol                        link KOL (album tanpa pembayaran): buat, matikan, nyalakan lagi
  *   POST /imazine/admin                       login   |   POST /imazine/admin/keluar   logout
  */
 require_once __DIR__ . '/../includes/imazine.php';
@@ -81,7 +82,7 @@ function imzAdminHead(string $title): void {
   .top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px; flex-wrap:wrap; }
   table { width:100%; border-collapse:collapse; } th,td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:top; } th { color:var(--ink2); font-weight:500; font-size:13px; }
   .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; border:1px solid var(--line); }
-  .pill.lunas { color:var(--ok); border-color:var(--ok); } .pill.menunggu_bayar { color:var(--warn); border-color:var(--warn); } .pill.uji { color:#fff; background:#d97706; border-color:#d97706; }
+  .pill.lunas { color:var(--ok); border-color:var(--ok); } .pill.kol { color:#0c0a09; background:#c9a7ff; border-color:#c9a7ff; } .pill.menunggu_bayar { color:var(--warn); border-color:var(--warn); } .pill.uji { color:#fff; background:#d97706; border-color:#d97706; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
   dl { margin:0; display:grid; grid-template-columns:150px 1fr; gap:8px 16px; } dt { color:var(--ink2); } dd { margin:0; word-break:break-word; }
   .btn { display:inline-block; padding:9px 16px; border-radius:999px; background:var(--accent); color:#1a0f06; font-weight:600; text-decoration:none; border:0; cursor:pointer; font-size:14px; }
@@ -224,6 +225,68 @@ if ($path === '/imazine/admin/batch' && $method === 'POST') {
     exit;
 }
 
+// ---- link KOL (1 Des 2026): album tanpa pembayaran lewat /imazine/kol/{code} ----
+if ($path === '/imazine/admin/kol') {
+    if ($method === 'POST') {
+        $aksi = (string) ($_POST['aksi'] ?? '');
+        if ($aksi === 'buat') {
+            $label = trim(mb_substr((string) ($_POST['label'] ?? ''), 0, 80));
+            $max = (int) ($_POST['max'] ?? 1);
+            if (mb_strlen($label) < 2) $msg = 'Tulis nama atau akun KOL dulu.';
+            elseif ($max < 1 || $max > 20) $msg = 'Jumlah album 1 sampai 20.';
+            else {
+                $code = imzKolNewCode();
+                imzDb()->prepare('INSERT INTO imazine_kol (code, label, max_albums, note) VALUES (?,?,?,?)')->execute([$code, $label, $max, trim(mb_substr((string) ($_POST['note'] ?? ''), 0, 200))]);
+                imzLog('admin.log', date('Y-m-d H:i:s') . " link KOL dibuat: $label ($max album)");
+                $msg = 'Link untuk ' . $label . ' sudah dibuat. Salin dari tabel di bawah, lalu kirim ke KOL-nya.';
+            }
+        } elseif (($aksi === 'matikan' || $aksi === 'nyalakan') && ($id = (int) ($_POST['id'] ?? 0))) {
+            imzDb()->prepare('UPDATE imazine_kol SET active = ? WHERE id = ?')->execute([$aksi === 'nyalakan' ? 1 : 0, $id]);
+            imzLog('admin.log', date('Y-m-d H:i:s') . " link KOL #$id $aksi");
+            $msg = $aksi === 'matikan' ? 'Link dimatikan. KOL yang membukanya akan melihat pesan bahwa link sudah tidak berlaku.' : 'Link dinyalakan lagi.';
+        } else $msg = 'Tindakan tidak dikenal.';
+        header('Location: /imazine/admin/kol?pesan=' . rawurlencode($msg));
+        exit;
+    }
+    $links = imzDb()->query('SELECT * FROM imazine_kol ORDER BY id DESC LIMIT 300')->fetchAll();
+    $byCode = [];
+    foreach (imzDb()->query("SELECT order_no, order_json FROM imazine_orders WHERE paid_method = 'kol' ORDER BY id")->fetchAll() as $r) {
+        $k = json_decode((string) $r['order_json'], true)['kol']['code'] ?? '';
+        if ($k !== '') $byCode[$k][] = $r['order_no'];
+    }
+    $base = imzBaseUrl();
+    imzAdminHead('Link KOL · Imazine');
+    ?>
+    <div class="top"><div><a href="/imazine/admin">&larr; Semua pesanan</a><h1>Link KOL</h1><span class="muted">Album lewat link ini dikirim tanpa pembayaran, tidak memakai kuota Open PO.</span></div></div>
+    <?php if (isset($_GET['pesan']) && is_string($_GET['pesan'])): ?><p class="card flash" role="status"><?= e(mb_substr($_GET['pesan'], 0, 200)) ?></p><?php endif; ?>
+    <section class="card" style="margin-bottom:16px">
+      <h2 style="margin:0 0 10px">Buat link baru</h2>
+      <form method="post" action="/imazine/admin/kol" class="acts" style="margin:0;align-items:flex-end">
+        <input type="hidden" name="aksi" value="buat">
+        <label style="flex:2 1 220px"><span class="muted" style="font-size:13px">Nama / akun KOL</span><input class="sel" style="width:100%" name="label" maxlength="80" required placeholder="mis. @namakol"></label>
+        <label style="flex:0 1 120px"><span class="muted" style="font-size:13px">Jumlah album</span><input class="sel" style="width:100%" name="max" type="number" min="1" max="20" value="1" inputmode="numeric"></label>
+        <label style="flex:2 1 220px"><span class="muted" style="font-size:13px">Catatan (opsional)</span><input class="sel" style="width:100%" name="note" maxlength="200" placeholder="mis. kolaborasi Desember"></label>
+        <button class="btn" type="submit">Buat link</button>
+      </form>
+      <p class="muted" style="margin:10px 0 0;font-size:13px">Satu link = satu KOL. Setiap album yang dikirim memakai satu jatah; setelah jatahnya habis link berhenti berlaku. Alamat kirim diisi KOL di form, lalu dikirim manual (bukan lewat Mayar).</p>
+    </section>
+    <?php if (!$links): ?><p class="muted">Belum ada link KOL.</p><?php else: ?>
+    <table><thead><tr><th>KOL</th><th>Link</th><th>Album</th><th class="hide-s">Pesanan</th><th></th></tr></thead><tbody>
+    <?php foreach ($links as $k): $url = $base . '/imazine/kol/' . $k['code']; $left = (int) $k['max_albums'] - (int) $k['used']; ?>
+      <tr>
+        <td><strong><?= e($k['label']) ?></strong><?php if (!(int) $k['active']): ?> <span class="pill">mati</span><?php elseif ($left < 1): ?> <span class="pill">habis</span><?php endif; ?><?php if ($k['note']): ?><br><span class="muted" style="font-size:13px"><?= e($k['note']) ?></span><?php endif; ?><br><span class="muted" style="font-size:12px">dibuat <?= e($k['created_at']) ?></span></td>
+        <td class="fname"><input class="sel" style="width:100%;font-size:13px" readonly value="<?= e($url) ?>" onfocus="this.select()" aria-label="Link KOL <?= e($k['label']) ?>"><button class="btn ghost" type="button" style="margin-top:6px;padding:5px 12px;font-size:13px" onclick="var i=this.previousElementSibling;navigator.clipboard?navigator.clipboard.writeText(i.value).then(()=>{this.textContent='Tersalin'}):(i.select(),document.execCommand('copy'),this.textContent='Tersalin')">Salin link</button></td>
+        <td style="white-space:nowrap"><?= (int) $k['used'] ?> / <?= (int) $k['max_albums'] ?></td>
+        <td class="hide-s"><?php foreach ($byCode[$k['code']] ?? [] as $no): ?><a href="/imazine/admin/pesanan/<?= e($no) ?>"><?= e($no) ?></a><br><?php endforeach; ?></td>
+        <td><form method="post" action="/imazine/admin/kol" style="margin:0"><input type="hidden" name="id" value="<?= (int) $k['id'] ?>"><?php if ((int) $k['active']): ?><button class="btn danger" type="submit" name="aksi" value="matikan" onclick="return confirm('Matikan link untuk <?= e(addslashes($k['label'])) ?>? Album yang sudah terkirim tetap ada.')">Matikan</button><?php else: ?><button class="btn ghost" type="submit" name="aksi" value="nyalakan">Nyalakan</button><?php endif; ?></form></td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody></table>
+    <?php endif;
+    imzAdminFoot();
+    exit;
+}
+
 // ---- unduh .zip (PDF isi, PDF sampul, label pengiriman PNG): halaman album yang sama, dalam mode unduh (src/album-pack.js) ----
 if ($path === '/imazine/admin/unduh') {
     header('Content-Type: text/html; charset=utf-8');
@@ -239,7 +302,10 @@ function imzSlipHtml(array $o): string {
       <p class="slip-k">Untuk</p>
       <p class="slip-n"><?= e($o['name']) ?></p>
       <p class="slip-c"><?= e($o['whatsapp']) ?><br><?= e($o['email']) ?></p>
-      <?php $sship = imzOrderShipping($o['order_no']); if ($sship): ?>
+      <?php $sship = imzOrderShipping($o['order_no']); if (!$sship && imzOrderKol($o) && (string) $o['address'] !== ''): ?>
+      <p class="slip-k">Kirim ke (KOL, kirim manual)</p>
+      <p class="slip-f"><?= nl2br(e((string) $o['address'])) ?></p>
+      <?php endif; if ($sship): ?>
       <p class="slip-k">Kirim ke</p>
       <p class="slip-f"><strong><?= e($sship['name']) ?></strong><?= $sship['phone'] !== '' ? ' &middot; ' . e($sship['phone']) : '' ?><br><?= e($sship['address']) ?><br><?= e($sship['courier']) ?> <?= e($sship['service']) ?></p>
       <?php endif; ?>
@@ -406,7 +472,7 @@ if (preg_match('#^/imazine/admin/pesanan/(IMZ-[A-Z0-9]{6})(?:/(data\.json|foto\.
     imzAdminHead('Pesanan ' . $o['order_no']);
     $json = json_decode($o['order_json'], true) ?: [];
     ?>
-    <div class="top"><div><a href="/imazine/admin">&larr; Semua pesanan</a><h1><?= e($o['order_no']) ?> <span class="pill <?= e($o['status']) ?>"><?= e($o['status']) ?></span><?php if (!empty($json['test'])): ?> <span class="pill uji">UJI</span><?php endif; ?></h1></div></div>
+    <div class="top"><div><a href="/imazine/admin">&larr; Semua pesanan</a><h1><?= e($o['order_no']) ?> <span class="pill <?= e($o['status']) ?>"><?= e($o['status']) ?></span><?php if (!empty($json['test'])): ?> <span class="pill uji">UJI</span><?php endif; ?><?php if (is_array($json['kol'] ?? null)): ?> <span class="pill kol">KOL</span><?php endif; ?></h1></div></div>
     <?php if (!empty($json['test'])): ?><div class="card" style="border-color:#d97706;background:rgba(217,119,6,.16);color:inherit;margin-bottom:12px"><strong>Pesanan uji.</strong> Album ini memakai foto contoh, jangan dicetak atau dikirim.</div><?php endif; ?>
     <div class="card"><dl>
       <dt>Pembeli</dt><dd><?= $o['name'] !== '' ? e($o['name']) : '<span class="muted">belum ada (diambil dari Mayar setelah bayar)</span>' ?></dd>
@@ -417,12 +483,15 @@ if (preg_match('#^/imazine/admin/pesanan/(IMZ-[A-Z0-9]{6})(?:/(data\.json|foto\.
         <strong><?= e($ship['name']) ?></strong><?= $ship['phone'] !== '' ? ' &middot; ' . e($ship['phone']) : '' ?><br>
         <?= e($ship['address']) ?><?= $ship['postcode'] !== '' && strpos($ship['address'], $ship['postcode']) === false ? ' ' . e($ship['postcode']) : '' ?><br>
         <span class="muted"><?= e($ship['courier'] ?: 'Kurir') ?><?= $ship['service'] !== '' ? ' ' . e($ship['service']) : '' ?> &middot; ongkir <?= e(imzRupiah($ship['ongkir'])) ?><?= $ship['insurance'] ? ' + asuransi ' . e(imzRupiah($ship['insurance'])) : '' ?> &middot; dari Mayar<?= $ship['confirmed'] ? '' : ', pembayaran belum dicocokkan' ?>. Label, pickup, dan resi di dashboard Mayar (menu Order).</span>
+      <?php elseif (is_array($json['kol'] ?? null) && (string) $o['address'] !== ''): ?>
+        <?= nl2br(e((string) $o['address'])) ?><br><span class="muted">Dari form KOL. Tidak lewat Mayar, jadi kirim manual (buat label dan resi sendiri).</span>
       <?php else: ?><span class="muted">Belum ada. Muncul otomatis setelah pembeli membayar di Mayar (label, pickup, dan resi di dashboard Mayar, menu Order).</span><?php endif; ?></dd>
+      <?php if (is_array($json['kol'] ?? null)): ?><dt>KOL</dt><dd><strong><?= e((string) $json['kol']['label']) ?></strong> &middot; album gratis lewat <a href="/imazine/admin/kol">link KOL</a>, tidak memakai kuota Open PO</dd><?php endif; ?>
       <dt>Catatan</dt><dd><?= $o['note'] !== '' && $o['note'] !== null ? nl2br(e($o['note'])) : '<span class="muted">-</span>' ?></dd>
       <dt>Sampul / gaya</dt><dd><?= e((string) $o['cover_name']) ?> &middot; <?= e((string) ($json['template'] ?? '-')) ?></dd>
       <dt>Jumlah</dt><dd><?= (int) $o['qty'] ?> album &times; <?= e(imzRupiah((int) $o['unit_price'])) ?> = <strong><?= e(imzRupiah((int) $o['total'])) ?></strong> <span class="muted">(belum termasuk ongkir JNE)</span></dd>
       <dt>Dibuat</dt><dd><?= e($o['created_at']) ?></dd>
-      <dt>Dibayar</dt><dd><?= $o['paid_at'] ? e($o['paid_at']) . ' (' . e(imzRupiah((int) $o['paid_amount'])) . ' termasuk ongkir, cocok via ' . e((string) $o['paid_method']) . ')' : '<span class="muted">belum</span>' ?></dd>
+      <dt>Dibayar</dt><dd><?= $o['paid_method'] === 'kol' ? 'Gratis (KOL), terkirim ' . e((string) $o['paid_at']) : ($o['paid_at'] ? e($o['paid_at']) . ' (' . e(imzRupiah((int) $o['paid_amount'])) . ' termasuk ongkir, cocok via ' . e((string) $o['paid_method']) . ')' : '<span class="muted">belum</span>') ?></dd>
     </dl></div>
 
     <?php
@@ -506,7 +575,7 @@ if (preg_match('#^/imazine/admin/pesanan/(IMZ-[A-Z0-9]{6})(?:/(data\.json|foto\.
 imzPurgeStale();
 $filter = $_GET['status'] ?? '';
 $allowed = ['draf', 'menunggu_bayar', 'lunas', 'perlu_dikemas'];
-$sql = 'SELECT order_no, status, name, email, cover_name, qty, total, photo_count, created_at, paid_at, shipped_at, ship_status, (order_json LIKE \'%"test":true%\') AS is_test FROM imazine_orders';
+$sql = 'SELECT order_no, status, name, email, cover_name, qty, total, photo_count, created_at, paid_at, paid_method, shipped_at, ship_status, (order_json LIKE \'%"test":true%\') AS is_test FROM imazine_orders';
 $args = [];
 if ($filter === 'perlu_dikemas') { $sql .= " WHERE status = 'lunas' AND shipped_at IS NULL"; }
 elseif (in_array($filter, $allowed, true)) { $sql .= ' WHERE status = ?'; $args[] = $filter; }
@@ -517,7 +586,7 @@ $rows = $st->fetchAll();
 imzAdminHead('Pesanan Imazine');
 ?>
 <div class="top"><div><h1>Pesanan Imazine</h1><span class="muted"><?= count($rows) ?> pesanan</span></div>
-  <div class="top-acts"><a class="btn" href="/imazine/admin/slip" target="_blank">Cetak slip belum dikemas</a><form method="post" action="/imazine/admin/keluar"><button class="btn ghost" type="submit">Keluar</button></form></div></div>
+  <div class="top-acts"><a class="btn" href="/imazine/admin/slip" target="_blank">Cetak slip belum dikemas</a><a class="btn ghost" href="/imazine/admin/kol">Link KOL</a><form method="post" action="/imazine/admin/keluar"><button class="btn ghost" type="submit">Keluar</button></form></div></div>
 <?php $bt = imzBatch(); $pct = $bt['quota'] > 0 ? min(100, round($bt['taken'] * 100 / $bt['quota'])) : 100; ?>
 <section class="card batch" aria-labelledby="batch-h">
   <div class="batch-top">
@@ -572,11 +641,11 @@ if ($need): ?>
   <tr>
     <td class="c-sel"><input type="checkbox" name="no[]" value="<?= e($r['order_no']) ?>" form="bulk" aria-label="Pilih <?= e($r['order_no']) ?>"></td>
     <td class="c-no"><a href="/imazine/admin/pesanan/<?= e($r['order_no']) ?>"><?= e($r['order_no']) ?></a></td>
-    <td class="c-st"><span class="pill <?= e($r['status']) ?>"><?= e($r['status']) ?></span><?php if ($r['is_test']): ?> <span class="pill uji" title="Memakai foto contoh. Jangan dicetak.">UJI</span><?php endif; ?></td>
+    <td class="c-st"><span class="pill <?= e($r['status']) ?>"><?= e($r['status']) ?></span><?php if ($r['is_test']): ?> <span class="pill uji" title="Memakai foto contoh. Jangan dicetak.">UJI</span><?php endif; ?><?php if ($r['paid_method'] === 'kol'): ?> <span class="pill kol" title="Album KOL, tanpa pembayaran. Kirim manual ke alamat di detail pesanan.">KOL</span><?php endif; ?></td>
     <td class="c-buyer fname"><?= e($r['name'] !== '' ? $r['name'] : $r['email']) ?></td>
     <td class="c-cover hide-s"><?= e((string) $r['cover_name']) ?></td>
     <td class="c-photos hide-s"><?= (int) $r['photo_count'] ?></td>
-    <td class="c-total"><?= e(imzRupiah((int) $r['total'])) ?></td>
+    <td class="c-total"><?= $r['paid_method'] === 'kol' ? 'Gratis' : e(imzRupiah((int) $r['total'])) ?></td>
     <td class="c-ship"><?php if ($r['status'] === 'lunas'): $ss = imzShipStatus($r); ?><span class="ship ship-<?= e($ss ?: 'belum') ?>"><?= e(IMZ_SHIP[$ss]) ?></span><?php endif; ?></td>
     <td class="c-date hide-s hide-m muted"><?= e($r['created_at']) ?></td>
   </tr>

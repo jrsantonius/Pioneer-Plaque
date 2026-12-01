@@ -7,7 +7,7 @@
    Draf dihapus begitu pesanan terkirim (lanjut ke bayar), atau saat pembeli memilih mulai lagi.
    Tidak berjalan di mode admin. Tanpa IndexedDB (atau bila penuh): halaman tetap jalan seperti dulu, dengan peringatan
    bawaan browser saat ditutup. */
-var DRAFT_TTL = 60 * 60 * 1000, DRAFT_DB = 'imazine-draft';
+var DRAFT_TTL = 60 * 60 * 1000, DRAFT_DB = KOL ? 'imazine-kol-draft' : 'imazine-draft';   /* draf halaman KOL terpisah dari draf pembeli biasa */
 var draft = { db: null, ok: false, last: null, saving: false, restoring: false, timer: 0 };
 
 function draftOpen() {
@@ -54,7 +54,7 @@ function draftSnap() {
     photos: S.photos.map(function (p) { return p.did || ''; }),
     album: S.album ? { key: S.album.tpl.key, cat: S.album.cat, cover: S.album.cover, pages: S.album.pages } : null,
     mag: { photo: m.photo ? m.photo.did || '' : null, fx: m.fx, fy: m.fy, z: m.z, front: m.front, ed: m.ed, moves: m.moves, touched: !!m.touched },
-    form: { name: $('#f-name').value, wa: $('#f-wa').value, mail: $('#f-mail').value }
+    form: { name: $('#f-name').value, wa: $('#f-wa').value, mail: $('#f-mail').value, addr: $('#f-addr').value }
   });
 }
 async function draftPutPhoto(p, mag) {
@@ -142,7 +142,7 @@ async function draftRestore(rec) {
     }
     if (S.mag.photo) magChanged();
     var f = d.form || {};
-    if (f.name) $('#f-name').value = f.name; if (f.wa) $('#f-wa').value = f.wa; if (f.mail) $('#f-mail').value = f.mail;
+    if (f.name) $('#f-name').value = f.name; if (f.wa) $('#f-wa').value = f.wa; if (f.mail) $('#f-mail').value = f.mail; if (f.addr) $('#f-addr').value = f.addr;
     draft.last = rec.data; draft.ok = true;
     busy(false); title.textContent = old;
     labelStart();

@@ -128,6 +128,18 @@ function imzDb(): PDO {
             );
             CREATE INDEX IF NOT EXISTS idx_imz_pay_status ON imazine_payments(status);
 
+            -- Link KOL (1 Des 2026): album tanpa pembayaran lewat /imazine/kol/{code}, dibuat tim di admin.
+            CREATE TABLE IF NOT EXISTS imazine_kol (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                code TEXT UNIQUE NOT NULL,                 -- bagian rahasia di link
+                label TEXT NOT NULL,                       -- nama / akun KOL
+                max_albums INTEGER NOT NULL DEFAULT 1,     -- berapa album boleh dikirim lewat link ini
+                used INTEGER NOT NULL DEFAULT 0,           -- album yang sudah terkirim
+                active INTEGER NOT NULL DEFAULT 1,         -- 0 = dimatikan tim
+                note TEXT,
+                created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+            );
+
             CREATE TABLE IF NOT EXISTS imazine_settings (
                 key TEXT PRIMARY KEY,                      -- batch_num | batch_quota | batch_since | sale_open
                 value TEXT NOT NULL
@@ -174,7 +186,7 @@ function imzBatch(string $exceptNo = ''): array {
             COALESCE(SUM(CASE WHEN status = 'lunas' THEN qty END), 0),
             COALESCE(SUM(CASE WHEN status = 'menunggu_bayar' THEN qty END), 0)
         FROM imazine_orders
-        WHERE COALESCE(created_ts, 0) >= CAST(? AS INTEGER) AND order_no != ? AND order_json NOT LIKE '%\"test\":true%'
+        WHERE COALESCE(created_ts, 0) >= CAST(? AS INTEGER) AND order_no != ? AND order_json NOT LIKE '%\"test\":true%' AND COALESCE(paid_method, '') != 'kol'
           AND (status = 'lunas' OR (status = 'menunggu_bayar' AND COALESCE(pay_deadline, 0) > CAST(? AS INTEGER)))");
     $st->execute([$since, $exceptNo, time()]);
     [$paid, $hold] = array_map('intval', $st->fetch(PDO::FETCH_NUM));
@@ -262,7 +274,7 @@ function imzSetShipStatus(string $orderNo, string $status): bool {
 /** Data penerima untuk file di zip unduhan admin: alamat kirim dari Mayar, kalau belum ada nama/HP dari pesanan. */
 function imzRecipient(array $o): array {
     $s = imzOrderShipping($o['order_no']);
-    $addr = $s ? $s['address'] : '';
+    $addr = $s ? $s['address'] : (string) ($o['address'] ?? '');   // pesanan KOL: alamat diisi di form (tanpa Mayar)
     if ($s && $s['postcode'] !== '' && strpos($addr, $s['postcode']) === false) $addr .= ' ' . $s['postcode'];
     return [
         'orderNo' => $o['order_no'],
@@ -273,6 +285,33 @@ function imzRecipient(array $o): array {
         'courier' => $s ? trim($s['courier'] . ' ' . $s['service']) : '',
         'qty' => (int) $o['qty'],
     ];
+}
+
+/* ---------- link KOL (1 Des 2026, permintaan user) ----------
+   Tim membuat link /imazine/kol/{code} di admin untuk satu KOL. Lewat link itu album dikirim tanpa pembayaran:
+   pesanan langsung lunas (paid_method 'kol', Rp0), alamat kirim diisi di form, dan tidak memakai kuota Open PO.
+   Satu link boleh dipakai max_albums kali; tim bisa mematikannya kapan saja. */
+function imzKolNewCode(): string {
+    return rtrim(strtr(base64_encode(random_bytes(18)), '+/', 'AB'), '=');   // 24 huruf/angka
+}
+/** Link KOL yang masih bisa dipakai (aktif dan belum habis), atau null. */
+function imzKol(string $code): ?array {
+    if (!preg_match('/^[A-Za-z0-9]{20,40}$/', $code)) return null;
+    $st = imzDb()->prepare('SELECT * FROM imazine_kol WHERE code = ?');
+    $st->execute([$code]);
+    $k = $st->fetch();
+    return $k && (int) $k['active'] === 1 && (int) $k['used'] < (int) $k['max_albums'] ? $k : null;
+}
+/** Pakai satu jatah album dari link KOL. false = link sudah habis atau dimatikan. */
+function imzKolUse(string $code): bool {
+    $u = imzDb()->prepare('UPDATE imazine_kol SET used = used + 1 WHERE code = ? AND active = 1 AND used < max_albums');
+    $u->execute([$code]);
+    return $u->rowCount() === 1;
+}
+/** Data KOL sebuah pesanan (dari order_json), atau null untuk pesanan biasa. */
+function imzOrderKol(array $o): ?array {
+    $j = json_decode((string) $o['order_json'], true);
+    return is_array($j['kol'] ?? null) ? $j['kol'] : null;
 }
 
 function imzTokenOk(?array $order, ?string $token): bool {
@@ -572,17 +611,18 @@ function imzMarkPaid(string $orderNo, int $amount, string $method): bool {
 }
 
 /** Mode tanpa pembayaran: album yang dikirim langsung siap diproses tim (memakai status lunas supaya album PDF, foto asli, dan slip kemasan di admin langsung terbuka). */
-function imzMarkSubmitted(string $orderNo): bool {
-    $u = imzDb()->prepare("UPDATE imazine_orders SET status = 'lunas', paid_at = datetime('now','localtime'), paid_amount = 0, paid_method = 'tanpa_bayar', updated_at = datetime('now','localtime') WHERE order_no = ? AND status IN ('draf','menunggu_bayar')");
-    $u->execute([$orderNo]);
+function imzMarkSubmitted(string $orderNo, string $method = 'tanpa_bayar'): bool {
+    $u = imzDb()->prepare("UPDATE imazine_orders SET status = 'lunas', paid_at = datetime('now','localtime'), paid_amount = 0, paid_method = ?, updated_at = datetime('now','localtime') WHERE order_no = ? AND status IN ('draf','menunggu_bayar')");
+    $u->execute([$method, $orderNo]);
     if ($u->rowCount() !== 1) return false;
     $o = imzOrder($orderNo);
     if (IMAZINE_NOTIFY_EMAIL === '') { imzLog('mail.log', 'IMAZINE_NOTIFY_EMAIL kosong, notifikasi ' . $orderNo . ' dilewati'); return true; }
-    $body = "Album Imazine baru MASUK (tanpa pembayaran): {$o['order_no']}\n\n"
+    $kol = $method === 'kol' ? imzOrderKol($o) : null;
+    $body = "Album Imazine baru MASUK (" . ($kol ? 'KOL ' . $kol['label'] . ', gratis' : 'tanpa pembayaran') . "): {$o['order_no']}\n\n"
         . "Nama     : {$o['name']}\nWhatsApp : {$o['whatsapp']}\nEmail    : {$o['email']}\n"
         . "Sampul   : {$o['cover_name']}\nFoto     : {$o['photo_count']}\nJumlah   : {$o['qty']} album\n\n"
         . ($o['note'] !== null && $o['note'] !== '' ? "Catatan: {$o['note']}\n\n" : '')
-        . "Hubungi pengirim lewat WhatsApp untuk alamat dan pengiriman.\n\n"
+        . ($kol ? "Alamat kirim (dari form KOL, kirim manual):\n" . (string) $o['address'] . "\n\n" : "Hubungi pengirim lewat WhatsApp untuk alamat dan pengiriman.\n\n")
         . "Data, foto asli, album PDF, dan slip kemasan:\n" . imzBaseUrl() . '/imazine/admin/pesanan/' . $o['order_no'] . "\n";
     imzMail(IMAZINE_NOTIFY_EMAIL, 'Album masuk ' . $o['order_no'] . ' - ' . $o['name'], $body);
     return true;

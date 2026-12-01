@@ -495,6 +495,13 @@ html.pay .hv-pay[data-pay], html:not(.pay) .hv-pay[data-nopay] { display: block;
 .pg-edit .tx.is-editing .tx-v { display: inline-block; min-width: .6em; }
 .pg-edit .pa.is-editing { overflow: visible; }
 .pg-edit .pa.is-editing .pa-bar { opacity: .35; }
+/* Text Heavy (1 Des 2026): garis kosong bisa diklik untuk mengetik; petunjuknya hanya di editor */
+.pa-hint { position: absolute; left: 0; top: 0; font: 500 max(9px, 1.5cqw)/1.2 var(--font-ui); color: #8a857c; pointer-events: none; }
+.pg-edit .pa-ruled.is-empty:hover { background: rgba(0,0,0,.035); }
+.pg-edit .pa.is-editing .pa-hint { display: none; }
+/* halaman KOL (1 Des 2026): sapaan di atas halaman, album tanpa pembayaran */
+.kol-bar { margin: 0; padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top)); background: #2b1f3d; color: #f1e8ff; font: 600 14px/1.4 var(--font-ui); text-align: center; }
+.kol-bar.is-bad { background: #5a1f17; color: #ffe3dd; }
 /* bilah alat foto, mengambang di atas bingkai terpilih */
 .ph-bar { position: absolute; z-index: 6; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 10px 26px -8px rgba(0,0,0,.4); white-space: nowrap; animation: rise var(--d-1) var(--ease-out) both; }
 .ph-bar[hidden] { display: none; }

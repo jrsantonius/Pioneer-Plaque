@@ -129,6 +129,22 @@ if ($requestUri === '/imazine' || $requestUri === '/imazine/') {
     exit;
 }
 
+// GET /imazine/kol/{code} -> halaman yang sama untuk KOL: album dikirim tanpa pembayaran (1 Des 2026).
+// Link dibuat tim di admin; yang sudah habis atau dimatikan menampilkan pesan singkat.
+if (preg_match('#^/imazine/kol/([A-Za-z0-9]{20,40})/?$#', $requestUri, $km)) {
+    require_once __DIR__ . '/includes/imazine.php';
+    header('Cache-Control: no-store');
+    header('X-Robots-Tag: noindex');
+    header('Referrer-Policy: no-referrer');   // kode link tidak ikut terkirim ke situs lain
+    header('Content-Type: text/html; charset=utf-8');
+    if (imzKol($km[1])) { readfile(__DIR__ . '/public/imazine/index.html'); exit; }
+    http_response_code(404);
+    echo '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Link KOL tidak berlaku · Imazine</title>'
+        . '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0c0a09;color:#f4ede4;font:16px/1.5 -apple-system,system-ui,sans-serif;padding:24px;box-sizing:border-box}main{max-width:420px;text-align:center}h1{font:400 30px Georgia,serif;margin:0 0 10px}a{color:#e8893c}</style></head>'
+        . '<body><main><h1>Link ini sudah tidak berlaku</h1><p>Link KOL ini sudah dipakai atau dimatikan. Hubungi tim Imazine untuk link baru.</p><p><a href="/imazine">Ke halaman Imazine</a></p></main></body></html>';
+    exit;
+}
+
 // GET /imazine/terima-kasih -> tujuan redirect Mayar setelah bayar
 if ($requestUri === '/imazine/terima-kasih') {
     require __DIR__ . '/pages/imazine-thanks.php';

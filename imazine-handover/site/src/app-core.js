@@ -1,3 +1,6 @@
+/* Halaman KOL (1 Des 2026): /imazine/kol/{code} membuka situs yang sama, tapi album dikirim tanpa pembayaran.
+   Server yang memeriksa kodenya (aktif dan belum habis); di sini hanya menentukan tampilan dan isi pesanan. */
+var KOL = (location.pathname.match(/^\/imazine\/kol\/([A-Za-z0-9]{20,40})\/?$/) || [])[1] || null;
 /* ---------- catalogue ---------- */
 var PRICE = 250000, PRICE_NORMAL = 350000;   /* nilai asli dari server: /api/imazine/config (harga launching; harga normal dicoret) */
 var CATS = [
@@ -6,7 +9,7 @@ var CATS = [
      empat layout isi yang sama (One Photo, Many Photo, Scattered, Text Heavy); keterangannya menyebut acaranya. */
   { id: 'travel', name: 'Travel', desc: 'Trips you take on your own: the places, the roads, and you.', mags: ['biru', 'segar'],
     cover: { id: 'bali-2026', name: 'Bali 2026', img: 'bali', back: 'bali_back', bg: '#8ad1cd', g: 'Indonesia', note: 'Pantai dan kaki di pasir' },
-    layouts: ['travel-a-one-photo', 'travel-b-many-photo', 'travel-c-scattered', 'travel-d-text-heavy'],
+    layouts: ['travel-a-one-photo', 'travel-b-many-photo', 'travel-c-scattered', 'travel-e-text-heavy'],
     groups: [
       { g: 'Magazine Cover', mag: true, items: [] },
       { g: 'Indonesia', items: ['Yogyakarta', 'Bandung', 'Lombok', 'Labuan Bajo', 'Bromo', 'Raja Ampat', 'Danau Toba', 'Malang', 'Belitung', 'Jakarta', 'Sumba', 'Dieng'] },
@@ -14,7 +17,7 @@ var CATS = [
     ] },
   { id: 'event', name: 'Event', desc: 'Big days with your partner: the wedding, anniversaries, and every celebration you share.', mags: ['krem', 'noir'],
     cover: { id: 'journey-to-one', name: 'Journey to One', img: 'journey', back: null, bg: '#f7c8b8', g: 'Keluarga', note: 'Kue dengan lilin angka satu' },
-    layouts: ['event-a-one-photo', 'event-b-many-photo', 'event-c-scattered', 'event-d-text-heavy'],
+    layouts: ['event-a-one-photo', 'event-b-many-photo', 'event-c-scattered', 'event-e-text-heavy'],
     groups: [
       { g: 'Magazine Cover', mag: true, items: [] },
       { g: 'Keluarga', items: ['Ulang tahun anak', 'Sweet seventeen', 'Kelahiran & aqiqah', 'Maternity', 'Tedak siten', 'Khitanan', 'Ulang tahun orang tua'] },
@@ -23,7 +26,7 @@ var CATS = [
     ] },
   { id: 'sol', name: 'Slice of Life', desc: 'Everyday life with your family: the ordinary days you will miss the most.', mags: ['lukis', 'krem'],
     cover: { id: 'slice-of-life', name: 'Slice of Life', img: 'sol', back: null, bg: '#fef9e6', g: 'Keseharian', note: 'Dua kuntum bunga' },
-    layouts: ['sol-a-one-photo', 'sol-b-many-photo', 'sol-c-scattered', 'sol-d-text-heavy'],
+    layouts: ['sol-a-one-photo', 'sol-b-many-photo', 'sol-c-scattered', 'sol-e-text-heavy'],
     groups: [
       { g: 'Magazine Cover', mag: true, items: [] },
       { g: 'Orang terdekat', items: ['Keluarga', 'Tumbuh kembang anak', 'Sahabat', 'Pasangan', 'Kakek & nenek', 'Anabul'] },
@@ -118,7 +121,12 @@ var LAYOUTS = {
   'sol-a-one-photo': { name: 'One Photo - Full Page', tpl: 'metime-1-full-page', desc: 'For everyday life with your family. One photo fills each page, edge to edge, with no text. Best for Full HD photos (1920 × 1080 or larger).' },
   'sol-b-many-photo': { name: 'Many Photo - Full Page', tpl: 'full-2-many-photo', desc: 'For everyday life with your family. Two to four photos fill each page, edge to edge. Works with medium HD photos (around 1280 × 720).' },
   'sol-c-scattered': { name: 'Scattered', tpl: 'travel-1-scattered-street-notes', desc: 'For everyday life with your family. Photos scattered across the page like a family scrapbook. Works with any kind of photo.' },
-  'sol-d-text-heavy': { name: 'Text Heavy', tpl: 'sol-4-quiet-letters', desc: 'For everyday life with your family. Lots of lines to write notes the family can read again later. Works with any kind of photo.' }
+  'sol-d-text-heavy': { name: 'Text Heavy', tpl: 'sol-4-quiet-letters', desc: 'For everyday life with your family. Lots of lines to write notes the family can read again later. Works with any kind of photo.' },
+  /* Text Heavy baru (1 Des 2026, permintaan user): fokus tulisan, garis bawah tercetak untuk tulisan tangan, klik garis untuk mengetik.
+     Id -d- (desain Quiet Letters) tetap ada untuk pesanan yang sudah memakainya. */
+  'travel-e-text-heavy': { name: 'Text Heavy', tpl: 'text-1-lined-journal', desc: 'For your solo trips. Mostly writing: ruled lines to write the story by hand, with a photo on some pages. Click a line if you would rather type. Works with any kind of photo.' },
+  'event-e-text-heavy': { name: 'Text Heavy', tpl: 'text-1-lined-journal', desc: 'For big days with your partner. Mostly writing: ruled lines to write the story by hand, with a photo on some pages. Click a line if you would rather type. Works with any kind of photo.' },
+  'sol-e-text-heavy': { name: 'Text Heavy', tpl: 'text-1-lined-journal', desc: 'For everyday life with your family. Mostly writing: ruled lines to write the story by hand, with a photo on some pages. Click a line if you would rather type. Works with any kind of photo.' }
 };
 /* layout dengan tpl memakai desain template lain dengan id-nya sendiri (IMZ_TPL tidak ada saat file ini dimuat tanpa data template) */
 if (typeof IMZ_TPL !== 'undefined') Object.keys(LAYOUTS).forEach(function (id) {
@@ -434,11 +442,11 @@ function restoreAdds(album, pi, raw) {
   if (add) add.ph.forEach(function () { st.slots.push({ photo: null, fx: 0.5, fy: 0.5, z: 1 }); });
   applyAdds(album, pi);
 }
-function newAlbum(tplId, photos) {
+function newAlbum(tplId, photos, demo) {
   var tpl = albumTpl(tplId);
   return fillDefaults({ tpl: tpl, photos: photos, pages: tpl.pages.map(function (p) {
     return { slots: p.ph.map(function () { return { photo: null, fx: 0.5, fy: 0.5, z: 1 }; }), tx: {}, pa: {}, cp: {}, mv: {}, z: {}, fmt: {} };
-  }) }, tplId);
+  }) }, tplId, demo);
 }
 /* ---------- teks bawaan siap cetak (27 Nov 2026, permintaan user) ----------
    Setiap album baru langsung berisi judul, label, paragraf, dan keterangan foto, jadi album yang tidak diedit pun
@@ -484,7 +492,7 @@ function copyFits(s, room, size, t) {
   var k = (t && t.up ? 0.7 : 0.55) * (t && t.sp ? 1.3 : 1);
   return s.length * size * k <= room;
 }
-function fillDefaults(album, tplId) {
+function fillDefaults(album, tplId, demo) {   /* demo: contoh di kartu tema beranda, teks contoh juga tampil di halaman berfoto */
   var C = IMZ_COPY[String(tplId).split('-')[0]];
   if (!C) return album;
   var year = String(new Date().getFullYear()), turn = { heads: 0, labels: 0, paras: 0, caps: 0 };
@@ -501,7 +509,7 @@ function fillDefaults(album, tplId) {
     /* Masukan uji 30 Nov 2026: teks contoh sering tidak cocok dengan fotonya, jadi pembeli merasa harus mengedit 40 halaman.
        Halaman yang punya bingkai foto mulai TANPA teks: tempat teksnya disembunyikan (txHide) sampai pembeli menekan
        Add a text. Hanya halaman penuh teks (tanpa bingkai foto) yang tetap diisi teks contoh. */
-    if ((P.ph || []).length) { st.txHide = 1; return; }
+    if ((P.ph || []).length && !demo) { st.txHide = 1; return; }
     /* teks bawaan tidak boleh menimpa foto: kotak yang bertumpuk dengan bingkai foto dibiarkan kosong (audit 28 Nov 2026) */
     var frames = (P.ph || []).map(function (g) { return [g[0], g[1], g[0] + g[2], g[1] + g[3]]; });
     function onPhoto(x0, y0, x1, y1) {
@@ -619,7 +627,7 @@ function totals(album) {
     pg.slots.forEach(function (s) { total++; if (s.photo != null) filled++; });
     if (pg.txHide) return;   /* tempat teks yang belum dibuka pembeli: memang sengaja kosong */
     P.tx.forEach(function (t, i) { if (t.k === 'e' && !t.add && !pg.tx[i]) blankText++; });   /* teks tambahan yang kosong tidak dicetak, bukan kekurangan */
-    P.pa.forEach(function (p, i) { if (!pg.pa[i]) blankText++; });
+    P.pa.forEach(function (p, i) { if (!pg.pa[i] && !p.rule) blankText++; });   /* garis tulisan tangan kosong tetap tercetak */
     P.cp.forEach(function (c, i) { if (c.bar && !captionValue(album, pi, i)) blankText++; });
   });
   return { total: total, filled: filled, empty: total - filled, blankText: blankText };
