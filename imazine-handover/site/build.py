@@ -10,8 +10,8 @@ markup = rd('src/markup.html')
 # Hero beranda: tiga contoh Cover Majalah (foto contoh orang, dibuat AI, dirender dengan magcover.js). Tidak masuk IMG/IMZ_IMG:
 # di /imazine disajikan sebagai file terpisah dari public/imazine/img (bisa di-cache, halaman tetap ringan); di build uji
 # (imazine.html, test.html) tetap disisipkan sebagai data URI supaya bisa dibuka tanpa server.
-HERO = {k: uri('img/c-mag-%s.webp' % k) for k in ('travel', 'event', 'sol', 'family')}
-for k, v in [('logo_white', IMG['logo_white']), ('logo_black', IMG['logo_black']), ('hero_travel', HERO['travel']), ('hero_event', HERO['event']), ('hero_sol', HERO['sol']), ('hero_family', HERO['family'])]:
+HERO = {k: uri('img/c-mag-%s.webp' % k) for k in ('travel', 'event', 'sol', 'family', 'metime')}
+for k, v in [('logo_white', IMG['logo_white']), ('logo_black', IMG['logo_black']), ('hero_travel', HERO['travel']), ('hero_event', HERO['event']), ('hero_sol', HERO['sol']), ('hero_family', HERO['family']), ('hero_metime', HERO['metime'])]:
     markup = markup.replace('{{%s}}' % k, v)
 FALLBACK = '''@font-face{font-family:"Manrope Fallback";src:local("Arial"),local("Helvetica Neue"),local("Liberation Sans");size-adjust:100.4%;ascent-override:106.2%;descent-override:29.9%;line-gap-override:0%}
 @font-face{font-family:"Instrument Serif Fallback";src:local("Georgia"),local("Times New Roman");size-adjust:77.2%;ascent-override:128.2%;descent-override:40.1%;line-gap-override:0%}

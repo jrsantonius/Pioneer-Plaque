@@ -102,12 +102,13 @@ function busy(on, done, of, frac) {
 /* ---------- home: the first question is the theme (review 20 Nov 2026) ----------
    Each card in the markup shows the theme's sample cover; here an open spread of the theme's first layout is added,
    filled with AI sample photos (img/pv-*.webp), so the buyer sees what that kind of album looks like before choosing. */
-var HOME_COVER = { travel: 'mag-segar', event: 'mag-noir', sol: 'mag-lukis', family: 'mag-krem' };   /* the sample cover each card shows: picking the theme starts on it */
+var HOME_COVER = { travel: 'mag-segar', event: 'mag-noir', sol: 'mag-lukis', family: 'mag-krem', metime: 'mag-biru' };   /* the sample cover each card shows: picking the theme starts on it */
 var PV_DIM = {
   travel: [[416, 560], [560, 364], [560, 408], [417, 560], [560, 332], [560, 376]],
   event: [[560, 391], [560, 360], [560, 454], [560, 387], [560, 180], [560, 383]],
   sol: [[440, 560], [560, 397], [560, 376], [560, 385], [560, 375], [560, 180]],
-  family: [[313, 560], [376, 560], [376, 560], [560, 313]]
+  family: [[313, 560], [376, 560], [376, 560], [560, 313]],
+  metime: [[376, 560], [376, 560], [376, 560], [376, 560]]
 };
 function pvPhotos(id) {
   return PV_DIM[id].map(function (d, i) { var u = MAG_SAMPLE_DIR + 'pv-' + id + '-' + (i + 1) + '.webp' + MAG_SAMPLE_V; return { url: u, thumb: u, w: d[0], h: d[1], date: null, sample: true }; });
@@ -181,6 +182,7 @@ function drawSetup() {
     $('#setup-next').textContent = S.coverFrom ? 'Use this cover' : 'Continue to layouts';
     drawCoverPick();
   } else if (S.step === 'gaya') {
+    if (cat.layouts.length === 1 && cat.layouts.indexOf(S.layout) < 0) S.layout = cat.layouts[0];   /* tema dengan satu layout (Me-Time): langsung terpilih */
     var grid = h('div', 'styles'); grid.setAttribute('role', 'radiogroup'); grid.setAttribute('aria-label', 'Layout');
     cat.layouts.forEach(function (id, i) {
       var L = LAYOUTS[id], b = h('button', 'pick'); b.type = 'button'; b.style.setProperty('--i', i);
@@ -2288,7 +2290,7 @@ drawHome();
 function initLanding() {
   var stack = $('#mag-stack'), stage = $('#hero-stage');
   if (!stack) return;
-  var order = ['travel', 'event', 'sol', 'family'], timer = 0, paused = false, still = calc();
+  var order = ['travel', 'event', 'sol', 'family', 'metime'], timer = 0, paused = false, still = calc();
   function calc() { return calm.matches; }
   function front() { return order[0]; }
   function place() {

@@ -35,6 +35,15 @@ var CATS = [
     groups: [
       { g: 'Magazine Cover', mag: true, items: [] },
       { g: 'Keluarga', items: ['Tumbuh kembang anak', 'Kakek & nenek', 'Mudik', 'Liburan keluarga', 'Rumah', 'Rekap setahun'] }
+    ] },
+  /* tema kelima (1 Des 2026, permintaan user): Me-Time, waktu untuk diri sendiri (nonton konser, solo trip, hobi).
+     Satu layout saja: tiap halaman satu foto penuh sampai ke tepi, tanpa teks (tpl/metime-1-full-page.json). */
+  { id: 'metime', name: 'Me-Time', desc: 'Time just for you: the concert you waited for, a solo trip, a hobby you love.',
+    cover: { id: 'metime-solo', name: 'Me-Time', img: 'sol', back: null, bg: '#1d1b2e', g: 'Me-Time', note: 'Dua kuntum bunga' },
+    layouts: ['metime-1-full-page'],
+    groups: [
+      { g: 'Magazine Cover', mag: true, items: [] },
+      { g: 'Me-Time', items: ['Konser & festival', 'Solo trip', 'Hobi', 'Ngopi sendiri'] }
     ] }
 ];
 /* Every cover of a theme, shelf by shelf. The photo cover opens its own shelf; the stamp covers are drawn
@@ -89,7 +98,8 @@ var LAYOUTS = {
   'family-1-home-scrapbook': { name: 'Home Scrapbook', desc: 'Photos taped down in warm colors, like a family scrapbook.' },
   'family-2-family-portraits': { name: 'Family Portraits', desc: 'Classic frames for family portraits and big moments.' },
   'family-3-growing-up': { name: 'Growing Up', desc: 'Chapters with big numbers, good for the kids growing up year by year.' },
-  'family-4-letters-home': { name: 'Letters Home', desc: 'Lots of lines to write on, for notes to the family.' }
+  'family-4-letters-home': { name: 'Letters Home', desc: 'Lots of lines to write on, for notes to the family.' },
+  'metime-1-full-page': { name: 'Full Page', desc: 'One photo on every page, edge to edge, with no text. Your photos tell the story.' }
 };
 function catOf(id) { return CATS.filter(function (c) { return c.id === id; })[0]; }
 function slotCount(tplId) { return IMZ_TPL[tplId].pages.reduce(function (n, p) { return n + p.ph.length; }, 0); }
