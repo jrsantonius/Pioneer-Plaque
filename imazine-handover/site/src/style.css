@@ -135,9 +135,10 @@ body:not([data-view="home"]):not([data-view="done"]) .steps { display: flex; }
 .hero-copy .lede { max-width: 58ch; }
 .hero-copy { display: grid; gap: 22px; justify-items: start; min-width: 0; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; }
-.facts { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; line-height: 1.4; color: var(--on-dark-2); }
+/* poin-poin ke bawah (1 Des 2026): satu fakta per baris, titik oranye di depan tiap baris */
+.facts { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 1.4; color: var(--on-dark-2); }
 .facts li { display: flex; align-items: center; gap: 8px; }
-.facts li + li::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--tangerine); margin-right: 14px; margin-left: -8px; }
+.facts li::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--tangerine); margin-right: 4px; }
 .facts b { color: var(--on-dark); font-weight: 700; }
 .band { padding-block: clamp(44px, 6vw, 80px); border-top: 1px solid var(--line-dark); display: grid; gap: 14px; }
 .band > .h2 { max-width: 20ch; }
@@ -280,6 +281,10 @@ html.pay .hv-pay[data-pay], html:not(.pay) .hv-pay[data-nopay] { display: block;
 .pick-art img { width: min(56%, 170px); height: auto; border-radius: 2px; box-shadow: 0 10px 22px rgba(0,0,0,.28); }
 .pick-name { font: 400 26px/1.1 var(--font-display); letter-spacing: -.01em; }
 .pick-desc { font-size: 14px; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+.pick-best { display: grid; gap: 6px; font-size: 13px; line-height: 1.4; }
+.pick-best > b { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.pick-occ { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick-occ > span { padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: var(--ink); font-weight: 600; }
 .pick-meta { font-size: 13px; line-height: 1.4; color: var(--ink-3); font-weight: 600; }
 .pick-tick { position: absolute; top: 12px; right: 12px; display: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); }
 .pick[aria-pressed="true"] .pick-tick, .pick[aria-checked="true"] .pick-tick { display: grid; }
@@ -357,6 +362,13 @@ html.pay .hv-pay[data-pay], html:not(.pay) .hv-pay[data-nopay] { display: block;
 .mode-go { margin-top: 6px; font-size: 15px; font-weight: 700; color: var(--accent-text); }
 .mode-go::after { content: ' →'; }
 @media (max-width: 640px) { .modes { grid-template-columns: minmax(0, 1fr); } }
+.mix-opt { display: flex; align-items: flex-start; gap: 12px; margin-top: 18px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-s); cursor: pointer; }
+.mix-opt input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent-text); cursor: pointer; }
+.mix-tx { display: grid; gap: 2px; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.mix-tx b { font-size: 15px; color: var(--ink); }
+.tray-h { flex-wrap: wrap; row-gap: 8px; }
+.tray-acts { display: flex; gap: 6px; margin-left: auto; }
+.tray-t { white-space: nowrap; }
 .styles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .style-prev { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 12px; border-radius: var(--r-s); background: var(--surface-2); }
 .style-prev .pg { box-shadow: 0 1px 3px rgba(0,0,0,.18); }
@@ -805,8 +817,7 @@ body[data-view="studio"] .toast, body[data-view="preview"] .toast { bottom: auto
   .theme-art { padding: 22px 14px 18px 18px; }
   .theme-body { padding: 14px 16px 16px; gap: 6px; }
   .theme-name { font-size: 26px; }
-  .facts li + li::before { display: none; }
-  .facts { gap: 6px 18px; }
+  .facts { gap: 6px; }
   .pick.pick-cat { grid-template-columns: 84px minmax(0, 1fr); padding: 12px; }
   .pick.pick-cat .pick-art { padding: 8px; }
   .tf-more .tf-list { grid-template-columns: minmax(0, 1fr); }

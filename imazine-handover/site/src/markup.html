@@ -284,13 +284,16 @@
         </div>
       </div>
       <div class="st-note" id="st-note" hidden>
-        <p data-nowidow><span id="st-note-t"></span><span class="note-more"> Fill them all to continue to the preview.</span></p>
-        <button class="btn btn-sm btn-primary" type="button" id="st-note-fill" aria-label="Add photos"><svg class="ic"><use href="#i-plus"/></svg><span class="lbl-l">Add photos</span><span class="lbl-s">Add</span></button>
-        <button class="btn btn-sm btn-line" type="button" id="st-note-sample" hidden>Fill with sample photos</button>
+        <p data-nowidow><span id="st-note-t"></span><span class="note-more"> Upload more, or fill them with photos you’ve already added.</span></p>
+        <button class="btn btn-sm btn-primary" type="button" id="st-note-fill" aria-label="Upload more photos at once"><svg class="ic"><use href="#i-plus"/></svg><span class="lbl-l">Upload more photos at once</span><span class="lbl-s">Upload more</span></button>
+        <button class="btn btn-sm btn-line" type="button" id="st-note-reuse" hidden>Fill with my photos</button>
       </div>
       <div class="tray-h">
         <p class="tray-t">Photo shelf <span class="num" id="tray-n">0</span></p>
-        <button class="btn btn-sm btn-line" type="button" data-add-photos><svg class="ic"><use href="#i-plus"/></svg>Add photos</button>
+        <span class="tray-acts">
+          <button class="btn btn-sm btn-line" type="button" id="st-shuffle" aria-label="Shuffle the photos across the pages"><svg class="ic"><use href="#i-swap"/></svg>Shuffle</button>
+          <button class="btn btn-sm btn-line" type="button" data-add-photos><svg class="ic"><use href="#i-plus"/></svg>Add photos</button>
+        </span>
       </div>
       <p class="tip" id="tray-tip">Pick a frame on the page, then pick its photo here. Or drag a photo onto any empty spot on the page.</p>
       <div class="tray" id="tray"></div>

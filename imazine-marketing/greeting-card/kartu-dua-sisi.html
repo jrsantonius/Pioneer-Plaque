@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kartu Imazine Dua Sisi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Six+Caps&display=block" rel="stylesheet">
+<style>
+/* Greeting card Imazine, satu kartu dua sisi (pilihan 7 Des 2026).
+   Ukuran cetak A6 (105 x 148 mm), halaman 1 = depan, halaman 2 = belakang. Latar putih polos, jadi bleed cukup
+   diperpanjang putih oleh percetakan. Bahasa visual ikut sampul belakang Imazine v5: putih, garis hitam tipis,
+   Six Caps + Manrope + DM Mono, tiket berbar kuning. */
+@font-face { font-family: "Instrument Serif"; src: url("../../imazine-handover/site/fonts/instrument-serif-latin-400-italic.woff2") format("woff2"); font-style: italic; }
+@font-face { font-family: "Manrope"; src: url("../../imazine-handover/site/fonts/manrope-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "DM Mono"; src: url("../../imazine-handover/site/fonts/dm-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; }
+
+:root { --ink: #111; --ink-2: #2a2a2a; --ink-3: #757575; --hair: rgba(17,17,17,.14); --yellow: #ffd43b; --stage: #ececea;
+  --six: "Six Caps", "Oswald", "Arial Narrow", sans-serif; --ui: "Manrope", system-ui, sans-serif; --mono: "DM Mono", ui-monospace, monospace; }
+@page { size: 105mm 148mm; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; color: var(--ink); font: 500 9pt/1.5 var(--ui); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { background: var(--stage); }
+p { margin: 0; }
+img { display: block; }
+
+/* layar: dua sisi berdampingan; cetak: satu sisi per halaman */
+.desk { min-height: 100vh; display: flex; flex-wrap: wrap; gap: 12mm; align-items: flex-start; justify-content: center; padding: 14mm 16px; }
+.fig { display: flex; flex-direction: column; align-items: center; gap: 3mm; }
+.cap { font: 500 7pt var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+@media print {
+  body { background: #fff; }
+  .desk { display: block; padding: 0; min-height: 0; }
+  .fig { display: block; }
+  .cap { display: none; }
+  .k { box-shadow: none !important; break-after: page; page-break-after: always; }
+  .fig:last-child .k { break-after: auto; page-break-after: auto; }
+}
+
+.k { width: 105mm; height: 148mm; background: #fff; display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 10mm 9mm 6.5mm; position: relative; overflow: hidden; box-shadow: 0 6mm 12mm -5mm rgba(0,0,0,.25), 0 .5mm 1.2mm rgba(0,0,0,.12); }
+.lg { height: 6.2mm; width: auto; flex: none; }
+.rl { align-self: stretch; border-top: .3mm solid var(--ink); }
+.ft { align-self: stretch; margin-top: auto; border-top: .3mm solid var(--ink); padding-top: 2.4mm; display: flex; justify-content: center; font: 500 6pt var(--mono); letter-spacing: .08em; }
+.six { font-family: var(--six); font-weight: 400; text-transform: uppercase; line-height: .86; letter-spacing: .005em; }
+.tg { font: 500 9pt/1.55 var(--ui); color: var(--ink-2); text-wrap: pretty; }
+.tg b { font-weight: 800; color: var(--ink); }
+.love { color: var(--ink); }
+
+/* depan */
+.front .six { font-size: 128pt; margin-top: auto; }
+.front .tg { max-width: 72mm; margin: 6mm 0 auto; font-size: 10pt; }
+
+/* belakang */
+.tag { font: 800 18pt/1.1 var(--ui); letter-spacing: -.01em; margin-top: auto; }
+.steps { align-self: stretch; list-style: none; margin: 5mm 0 0; padding: 0; text-align: left; counter-reset: s; display: grid; gap: 2.2mm; }
+.steps li { counter-increment: s; position: relative; padding-left: 7mm; font: 500 7.6pt/1.45 var(--ui); color: var(--ink-2); text-wrap: pretty; }
+.steps li::before { content: counter(s); width: 5mm; height: 5mm; border-radius: 50%; background: var(--yellow); border: .3mm solid var(--ink); display: grid; place-items: center; font: 500 6.5pt/1 var(--mono); color: var(--ink); position: absolute; left: 0; top: -.2mm; box-sizing: border-box; }
+.steps b { font-weight: 800; color: var(--ink); }
+.steps i { font-style: normal; font-weight: 700; color: var(--ink); }
+.tk .qr { width: 15mm; height: 15mm; }
+.tk { align-self: stretch; margin-top: 5mm; position: relative; border: .35mm solid var(--ink); border-radius: 2.6mm; display: grid; grid-template-columns: 1fr 22mm; text-align: left; }
+.tk .bar { grid-column: 1 / -1; background: var(--yellow); border-bottom: .35mm solid var(--ink); border-radius: 2.2mm 2.2mm 0 0; display: flex; justify-content: space-between; align-items: center; padding: 1.9mm 3.4mm; font: 800 6pt var(--ui); letter-spacing: .16em; text-transform: uppercase; }
+.tk .bar b { font: 500 6pt var(--mono); letter-spacing: .08em; }
+.tk .bd { padding: 3mm 3.4mm 3.4mm; min-width: 0; }
+.tk .bd .tg { font-size: 8pt; }
+.tk .st { border-left: .35mm dashed var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2mm 1mm; text-align: center; }
+.tk .st b { font: 800 19pt/1 var(--ui); letter-spacing: -.02em; }
+.tk .st span { font: 500 5.4pt var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin-top: 1.4mm; }
+.tk .nt { position: absolute; right: 22mm; width: 4mm; height: 4mm; border-radius: 50%; background: #fff; border: .35mm solid var(--ink); transform: translateX(50%); }
+.tk .nt.t { top: -2.2mm; clip-path: inset(50% 0 0 0); }
+.tk .nt.b { bottom: -2.2mm; clip-path: inset(0 0 50% 0); }
+.uc { font: italic 400 12pt/1.1 "Instrument Serif", serif; color: var(--ink); margin: -.6mm 0 1.4mm; }
+.hit { font: 800 13pt/1.15 var(--ui); margin-bottom: 1.6mm; }
+.slogan { font: italic 400 15pt/1.2 "Instrument Serif", serif; margin: 6mm 0 auto; }
+</style>
+</head>
+<body>
+<main class="desk">
+
+  <div class="fig">
+    <section class="k front" aria-label="Kartu bagian depan">
+      <img class="lg" src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt="Imazine">
+      <p class="six">Terima<br>kasih!</p>
+      <p class="tg">Kamu sudah menitipkan cerita hidupmu di&nbsp;Imazine.</p>
+      <div class="ft"><span>theinnovatorsstudio.id/imazine</span></div>
+    </section>
+    <span class="cap">Depan</span>
+  </div>
+
+  <div class="fig">
+    <section class="k back" aria-label="Kartu bagian belakang">
+      <img class="lg" src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt="Imazine">
+      <p class="tag">#ShareYourImazine</p>
+      <div class="tk">
+        <span class="nt t"></span><span class="nt b"></span>
+        <div class="bar"><span>Hadiah uang tunai</span><b>Klaim sampai 31 Jan 2027</b></div>
+        <div class="bd">
+          <p class="hit">1 view = 1 rupiah.</p>
+          <p class="uc">Unleash your creativity.</p>
+          <p class="tg">Bantu Imazine makin dikenal lewat kontenmu. Imazine will reward you 1 rupiah per view untuk setiap kelipatan <b>100.000&nbsp;views</b>, tanpa batas maksimal.</p>
+        </div>
+        <div class="st"><img class="qr" src="qr-instagram-imazine.svg" alt="QR Instagram @imazine_id"><span>Instagram</span></div>
+      </div>
+      <ol class="steps">
+        <li>Unggah video Imazine-mu ke Instagram atau TikTok, lalu mention Instagram <b>@imazine_id</b> di caption dan di videomu.</li>
+        <li>Di TikTok, tulis juga di caption: <i>"Cek Instagram @imazine_id, ya!"</i></li>
+        <li>Klaim hadiahmu: kirim link video dan kode booking Imazine-mu lewat DM Instagram <b>@imazine_id</b>.</li>
+      </ol>
+      <p class="slogan">Share your story, share your Imazine <span class="love">♥</span></p>
+      <div class="ft"><span>S&amp;K berlaku · cek highlight Instagram @imazine_id</span></div>
+    </section>
+    <span class="cap">Belakang</span>
+  </div>
+
+</main>
+</body>
+</html>

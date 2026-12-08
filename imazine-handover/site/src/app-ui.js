@@ -167,8 +167,8 @@ function pickCat(id) {
 
 /* ---------- setup: sampul (sekaligus tema) → gaya → foto ---------- */
 var SETUP = {
-  sampul: { n: 1, h: 'Choose your cover.', sub: function (cat) { return t('Two magazine-style covers for your {theme} album. The cover uses your own photo; the people in these samples were made with AI.', { theme: cat.name }); }, back: 'Change theme' },
-  gaya: { n: 1, h: 'Choose a layout.', sub: 'Every layout has 40 pages. Each one says what kind of photos it suits best.', back: 'Cover' },
+  sampul: { n: 1, h: 'Choose your cover.', sub: function (cat) { return t('Five magazine-style covers for your {theme} album. The cover uses your own photo; the people in these samples were made with AI.', { theme: cat.name }); }, back: 'Change theme' },
+  gaya: { n: 1, h: 'Choose a layout.', sub: 'Every layout has 40 pages. Each one lists the occasions and photos it suits best.', back: 'Cover' },
   cara: { n: 2, h: 'How do you want to add your photos?', sub: function () { return t('This layout holds {n} photos. You can change or add photos any time in the editor.', { n: slotCount(S.layout) }); }, back: 'Change layout' },
   foto: { n: 2, h: 'Now, upload your photos.', sub: function () { return t('This layout needs {n} photos. Upload them all now, then you’ll arrange your album on the next screen.', { n: slotCount(S.layout) }); }, back: 'Change layout' }
 };
@@ -198,6 +198,12 @@ function drawSetup() {
       [2, 3, 4, 5].forEach(function (p) { prev.appendChild(renderPage(demo, p, 'thumb')); });
       b.appendChild(prev);
       b.appendChild(h('span', 'pick-name', L.name));
+      if (L.best) {   /* "Best for: ..." (1 Des 2026): acara dan jenis foto yang cocok; tiap acara simpul teks sendiri supaya diterjemahkan satu per satu */
+        var bf = h('span', 'pick-best'), occ = h('span', 'pick-occ');
+        bf.appendChild(h('b', null, 'Best for:'));
+        L.best.forEach(function (o) { occ.appendChild(h('span', null, o)); });
+        bf.appendChild(occ); b.appendChild(bf);
+      }
       b.appendChild(h('span', 'pick-desc', L.desc));
       b.appendChild(h('span', 'pick-meta', t('Fits {n} photos · 40 pages', { n: slotCount(id) })));
       var tk = h('span', 'pick-tick'); tk.appendChild(icon('check')); b.appendChild(tk);
@@ -222,7 +228,7 @@ function drawSetup() {
     /* Pilihan cara upload (27 Nov 2026, permintaan user): semua sekaligus (pilih semua foto, langsung tersusun)
        atau satu per satu (editor dengan bingkai abu-abu yang diklik). */
     var need2 = slotCount(S.layout), modes = h('div', 'modes');
-    [['all', 'photo', 'Upload all photos at once', t('Pick all {n} photos now. We place them on every page, oldest first, then you tidy up.', { n: need2 }), 'Choose photos'],
+    [['all', 'photo', 'Upload all photos at once', t('Pick all {n} photos now. We place them on every page, then you tidy up.', { n: need2 }), 'Choose photos'],
      ['one', 'plus', 'Upload photos one by one', 'Start with gray frames. Click a frame to add its photo, page by page.', 'Start with empty frames']].forEach(function (m) {
       var b = h('button', 'pick mode'); b.type = 'button'; b.dataset.mode = m[0];
       var ic = h('span', 'mode-ic'); ic.appendChild(icon(m[1])); b.appendChild(ic);
@@ -233,6 +239,12 @@ function drawSetup() {
       modes.appendChild(b);
     });
     body.appendChild(modes);
+    /* Acak urutan (8 Des 2026, permintaan user): foto yang diupload sekaligus disebar acak ke halaman, bukan urut tanggal. */
+    var mix = h('label', 'mix-opt'), mcb = document.createElement('input');
+    mcb.type = 'checkbox'; mcb.id = 'mix-photos'; mcb.checked = !!S.mix;
+    mcb.addEventListener('change', function () { S.mix = mcb.checked; });
+    var mtx = h('span', 'mix-tx'); mtx.appendChild(h('b', null, 'Shuffle the photo order')); mtx.appendChild(h('span', null, 'Photos land on random pages instead of oldest first. You can still move them later.'));
+    mix.appendChild(mcb); mix.appendChild(mtx); body.appendChild(mix);
     var msg2 = h('p', 'msg'); msg2.id = 'upl-msg'; msg2.hidden = true; msg2.setAttribute('role', 'alert'); body.appendChild(msg2);
   } else {
     /* Langkah upload wajib (permintaan user, 27 Nov 2026): semua foto yang dibutuhkan layout diupload di sini dulu,
@@ -253,11 +265,6 @@ function drawSetup() {
     pickBtn.addEventListener('click', function () { $('#file-first').click(); });
     drop.appendChild(pickBtn);
     drop.appendChild(h('p', 'drop-or', 'JPG, PNG, WEBP, or HEIC. On a computer, you can also drag photos into this box.'));
-    if (left && ALLOW_SAMPLE) {
-      var demoBtn = h('button', 'linkish', 'No photos yet? Try it with sample photos'); demoBtn.type = 'button'; demoBtn.id = 'use-samples';
-      demoBtn.addEventListener('click', useSamples);
-      drop.appendChild(demoBtn);
-    }
     var msg = h('p', 'msg'); msg.id = 'upl-msg'; msg.hidden = true; msg.setAttribute('role', 'alert');
     body.appendChild(drop); body.appendChild(msg);
     if (have) {
@@ -797,25 +804,20 @@ async function addFiles(files, first) {
     return;
   }
   if (!S.album) { enterStudio(true, tail); return; }
-  var from = S.fillFrom, placed = 0; S.fillFrom = null;
-  if (!from) { var se = S.sel && S.sel.t === 'slot' ? S.sel : null; if (se && S.album.pages[se.p] && S.album.pages[se.p].slots[se.i] && S.album.pages[se.p].slots[se.i].photo == null) from = { p: se.p, i: se.i }; }
+  var from = S.fillFrom, placed = 0, bulk = S.bulk; S.fillFrom = null; S.bulk = false;
+  if (!from && !bulk) { var se = S.sel && S.sel.t === 'slot' ? S.sel : null; if (se && S.album.pages[se.p] && S.album.pages[se.p].slots[se.i] && S.album.pages[se.p].slots[se.i].photo == null) from = { p: se.p, i: se.i }; }
   if (from && S.album.pages[from.p] && S.album.pages[from.p].slots[from.i] && S.album.pages[from.p].slots[from.i].photo == null) {
-    var ordered = byDate(S.album.photos, fresh);
+    var ordered = S.mix ? shuffled(fresh) : byDate(S.album.photos, fresh);
     setSlot(S.album, from.p, from.i, ordered.shift()); placed = 1;
     placed += pourPhotos(S.album, ordered, from.p);
     S.page = from.p; S.sel = null;
-  } else placed = pourPhotos(S.album, fresh);
+  } else placed = pourPhotos(S.album, fresh, 0, S.mix);
   S.dirty = true;
+  if (bulk) { S.sel = null; var fe = emptySlots(S.album)[0]; if (fe) S.page = fe[0]; }
   drawStudio();
+  var left = totals(S.album).empty;
+  if (bulk && left && placed) return offerMore({ filled: placed, empty: left }, tail);
   toast((placed ? t('{n} photos added, {m} empty frames filled right away.', { n: fresh.length, m: placed }) : t('{n} photos added to the shelf.', { n: fresh.length })) + tail);
-}
-async function useSamples() {
-  var n = Math.max(0, slotCount(S.layout) - S.photos.length);
-  busy(true, 0, n);
-  var ph = await samplePhotos(n);
-  busy(false);
-  ph.forEach(function (p) { S.photos.push(p); });
-  enterStudio(true);
 }
 $('#file-first').addEventListener('change', function (e) { var f = e.target.files; addFiles(f, S.view === 'setup'); e.target.value = ''; });
 $('#file-more').addEventListener('change', function (e) { addFiles(e.target.files, false); e.target.value = ''; });
@@ -841,13 +843,21 @@ function enterStudio(rebuild, tail) {
   if (rebuild || !S.album) {
     S.album = newAlbum(S.layout, S.photos);
     S.album.cat = S.cat;
-    pourPhotos(S.album, S.photos.map(function (p, i) { return i; }));
+    pourPhotos(S.album, S.photos.map(function (p, i) { return i; }), 0, S.mix);
     S.page = 0; S.sel = null; S.armed = null; S.swap = null; S.dirty = false; S.tab = 'foto';
   }
   S.album.cover = curCover().id;
   drawStudio();
   var tt = totals(S.album), extra = S.photos.length - tt.filled;
-  go('studio', null, !rebuild ? null : !tt.filled ? function () { toast(clickWord() + ' any gray frame to insert your photos. You can pick many at once.'); } : function () { toast((tt.empty ? t('{n} photos placed. {m} frames still empty.', { n: tt.filled, m: tt.empty }) : extra > 0 ? t('{n} photos placed. {m} more photos are on the shelf.', { n: tt.filled, m: extra }) : t('All {n} frames filled. Just tidy up.', { n: tt.filled })) + (tail || '')); });
+  go('studio', null, !rebuild ? null : !tt.filled ? function () { toast(clickWord() + ' any gray frame to insert your photos. You can pick many at once.'); } : tt.empty && !ADMIN_NO ? function () { offerMore(tt, tail); } : function () { toast((tt.empty ? t('{n} photos placed. {m} frames still empty.', { n: tt.filled, m: tt.empty }) : extra > 0 ? t('{n} photos placed. {m} more photos are on the shelf.', { n: tt.filled, m: extra }) : t('All {n} frames filled. Just tidy up.', { n: tt.filled })) + (tail || '')); });
+}
+/* Upload banyak lagi (3 Des 2026, permintaan user): sesudah upload sekaligus yang belum memenuhi semua frame, pembeli
+   ditawari memilih banyak foto lagi sekaligus, bukan mengisi frame satu per satu. Foto baru mengisi frame kosong berurutan. */
+function addMany() { S.fillFrom = null; S.bulk = true; $('#file-more').click(); }
+function offerMore(tt, tail) {
+  openDialog({ title: _t('{m} frames still empty', { m: tt.empty }),
+    body: _t(coarse.matches ? '{n} photos placed. Pick many photos again at once and we fill the empty frames in order. Or fill them one by one by tapping a gray frame.' : '{n} photos placed. Pick many photos again at once and we fill the empty frames in order. Or fill them one by one by clicking a gray frame.', { n: tt.filled }) + (tail || ''),
+    actions: [{ label: 'Upload more photos at once', kind: 'primary', fn: addMany }, { label: 'Fill them one by one', fn: gotoFirstEmpty }] });
 }
 /* HP/tablet: "Tap", komputer: "Click" */
 var coarse = window.matchMedia('(pointer: coarse)');
@@ -896,7 +906,7 @@ function drawProgress() {
   $('#st-prog').classList.toggle('is-full', !t.empty);
   var note = $('#st-note');
   note.hidden = !t.empty;
-  $('#st-note-sample').hidden = !(ALLOW_SAMPLE && t.empty && !ADMIN_NO);
+  $('#st-note-reuse').hidden = !(t.empty && S.photos.length >= MIN_PHOTOS);
   if (t.empty) $('#st-note-t').textContent = _t('{n} photo frames still empty.', { n: t.empty });
   if (S.view === 'studio' && S.lastEmpty > 0 && !t.empty && S.photos.length >= MIN_PHOTOS && !ADMIN_NO)
     setTimeout(function () { if (S.view === 'studio') toast('All photo frames are filled. Your album is ready to preview.', { label: 'See preview', fn: function () { $('#st-preview').click(); } }); }, 0);   /* sesudah pesan "foto ditambahkan" */
@@ -1807,37 +1817,35 @@ function fillWithExisting() {
     before.forEach(function (e) { setSlot(S.album, e[0], e[1], null); }); drawStudio();
   } });
 }
-/* Mode uji: isi semua bingkai abu-abu dengan foto contoh, supaya alur bisa dicoba sampai pembayaran. */
-$('#st-note-sample').addEventListener('click', async function () {
-  var n = emptySlots(S.album).length; if (!n) return;
-  busy(true, 0, n);
-  var ph = await samplePhotos(n);
-  busy(false);
-  var from = S.photos.length;
-  ph.forEach(function (p) { S.photos.push(p); });
-  var placed = pourPhotos(S.album, ph.map(function (p, i) { return from + i; }));
-  S.dirty = true; drawStudio();
-  toast(t('{n} frames filled with sample photos.', { n: placed }));
+$('#st-note-reuse').addEventListener('click', fillWithExisting);
+/* Acak foto (8 Des 2026, permintaan user): foto yang sudah terpasang dipindah ke halaman acak, bisa dibatalkan. */
+$('#st-shuffle').addEventListener('click', function () {
+  if (!totals(S.album).filled) { toast('Add photos first, then shuffle them.'); return; }
+  var before = shuffleAlbum(S.album);
+  S.sel = null; S.dirty = true; drawStudio();
+  toast('Photos shuffled across the pages.', { label: 'Undo', fn: function () { restoreSlots(S.album, before); drawStudio(); } });
 });
-$('#st-note-fill').addEventListener('click', function () { var e = emptySlots(S.album)[0]; if (e) { gotoPage(e[0]); selectSlot(e[0], e[1]); pickPhotos({ p: e[0], i: e[1] }); } });
+$('#st-note-fill').addEventListener('click', addMany);
 function gotoFirstEmpty() {
   var e = emptySlots(S.album)[0]; if (!e) return;
   gotoPage(e[0]); selectSlot(e[0], e[1]);
 }
-/* Preview hanya bisa dibuka bila syaratnya terpenuhi. Kalau belum, popup menunjukkan daftar syarat dengan centang/silang
-   (27 Nov 2026, permintaan user), supaya jelas apa yang masih kurang. */
-function previewChecks() {
-  var tt = totals(S.album), out = [];
-  out.push({ ok: !tt.empty, text: !tt.empty ? _t('All {n} photo frames have a photo', { n: tt.total }) : _t('{n} of {m} photo frames are still empty', { n: tt.empty, m: tt.total }) });
-  if (S.photos.length < MIN_PHOTOS) out.push({ ok: false, text: _t('At least {min} photos (you have {n})', { min: MIN_PHOTOS, n: S.photos.length }) });
-  return out;
-}
+/* Preview (8 Des 2026, permintaan user): pembeli yang fotonya kurang dari jumlah frame tetap bisa ke preview dan
+   mencetak, asal sudah mengupload minimal MIN_PHOTOS foto sendiri (foto contoh tidak ada lagi). Frame yang masih kosong
+   diisi ulang dengan foto pembeli sendiri (refill: yang paling jarang dipakai, tidak dobel di satu halaman), supaya
+   tidak ada halaman yang tercetak dengan bagian kosong. */
 $('#st-preview').addEventListener('click', function (e) {
-  var checks = previewChecks();
-  if (checks.every(function (c) { return c.ok; })) return enterPreview();
-  openDialog({ trigger: e.currentTarget, title: 'Not ready to preview yet', list: checks,
-    body: 'You can see the preview once everything below is ticked. So no page prints with gaps, every gray frame needs its own photo.',
-    actions: [{ label: 'Add photos', kind: 'primary', fn: function () { var e = emptySlots(S.album)[0]; if (e) { gotoPage(e[0]); selectSlot(e[0], e[1]); pickPhotos({ p: e[0], i: e[1] }); } else $('#file-more').click(); } }, { label: 'Show empty frames', fn: gotoFirstEmpty }, { label: 'Close', kind: 'quiet' }] });
+  var tt = totals(S.album), have = S.photos.length;
+  if (have < MIN_PHOTOS) {
+    return openDialog({ trigger: e.currentTarget, title: 'Not ready to preview yet', list: [{ ok: false, text: _t('At least {min} photos (you have {n})', { min: MIN_PHOTOS, n: have }) }],
+      body: _t('Upload at least {min} of your own photos to see the preview.', { min: MIN_PHOTOS }),
+      actions: [{ label: 'Upload more photos at once', kind: 'primary', fn: addMany }, { label: 'Close', kind: 'quiet' }] });
+  }
+  if (!tt.empty) return enterPreview();
+  openDialog({ trigger: e.currentTarget, title: _t('{m} frames still empty', { m: tt.empty }),
+    body: _t('You’ve added {n} photos. To see the preview now, we fill the empty frames with photos you’ve already added, so no page prints with gaps. You can swap them any time.', { n: have }),
+    actions: [{ label: 'Fill with my photos and preview', kind: 'primary', fn: function () { refill(S.album); S.dirty = true; drawStudio(); enterPreview(); } },
+              { label: 'Upload more photos at once', fn: addMany }, { label: 'Close', kind: 'quiet' }] });
 });
 $('#st-back').addEventListener('click', function () { S.cat = S.album.cat; S.cover = S.album.cover; S.layout = S.album.tpl.id; S.step = 'gaya'; drawSetup(); go('setup', 'setup-h'); });
 

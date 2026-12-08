@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Imazine — Opsi Greeting Card</title>
+<style>
+@font-face { font-family: "Instrument Serif"; src: url("../../imazine-handover/site/fonts/instrument-serif-latin-400-normal.woff2") format("woff2"); font-style: normal; }
+@font-face { font-family: "Instrument Serif"; src: url("../../imazine-handover/site/fonts/instrument-serif-latin-400-italic.woff2") format("woff2"); font-style: italic; }
+@font-face { font-family: "Manrope"; src: url("../../imazine-handover/site/fonts/manrope-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "DM Mono"; src: url("../../imazine-handover/site/fonts/dm-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "DM Mono"; src: url("../../imazine-handover/site/fonts/dm-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; }
+@font-face { font-family: "Bowlby One"; src: url("../../imazine-handover/site/fonts/bowlby-one-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Caveat Brush"; src: url("../../imazine-handover/site/fonts/caveat-brush-latin-400-normal.woff2") format("woff2"); }
+
+:root {
+  --bg: #ffffff; --surface: #f6f6f4; --surface-2: #ececea; --stage: #f1f1ef;
+  --ink: #111111; --ink-2: #454545; --ink-3: #6a6a6a; --line: rgba(17,17,17,.13); --line-strong: rgba(17,17,17,.32);
+  --tan: #e4883a; --acc: #a5521f; --wash: #fdf0e3; --warm-ink: #6e3712;
+  --paper: #fff6e4; --sink: #2b2118;
+  --laut: #3e787b; --laut-z: #cfe6e0; --tomat: #e25a3c; --tomat-z: #f7d2c4; --lila: #7c71b4; --lila-z: #ddd8ec;
+  --kuning: #f2b84b; --senja-z: #f6dcb8; --zaitun: #8d9350; --daun: #5f8f6b;
+  --serif: "Instrument Serif", Georgia, serif;
+  --ui: "Manrope", system-ui, sans-serif;
+  --mono: "DM Mono", ui-monospace, Menlo, monospace;
+}
+@page { size: 297mm 210mm; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: var(--ink); font: 400 9.2pt/1.5 var(--ui); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+h1, h2, h3, p, ol, ul { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+img { display: block; }
+
+.page { width: 297mm; height: 210mm; padding: 11mm 16mm 15mm; position: relative; overflow: hidden; page-break-after: always; break-after: page; display: flex; flex-direction: column; }
+.page:last-child { page-break-after: auto; break-after: auto; }
+.run { display: flex; justify-content: space-between; align-items: center; padding-bottom: 4mm; border-bottom: .25mm solid var(--line); margin-bottom: 7mm; }
+.run img { height: 4.6mm; }
+.run span, .foot span { font: 500 7pt var(--mono); letter-spacing: .06em; color: var(--ink-3); text-transform: uppercase; }
+.foot { position: absolute; left: 16mm; right: 16mm; bottom: 7mm; display: flex; justify-content: space-between; }
+
+.eyebrow { font: 700 7.4pt/1.4 var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--acc); }
+.h1 { font: 400 40pt/1.02 var(--serif); letter-spacing: -.02em; }
+.h2 { font: 400 26pt/1.06 var(--serif); letter-spacing: -.015em; }
+.h3 { font: 700 8pt/1.3 var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); margin-bottom: 1.6mm; }
+.lede { font-size: 10.6pt; line-height: 1.5; color: var(--ink-2); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink-3); }
+.note { font-size: 7.4pt; line-height: 1.45; color: var(--ink-3); }
+
+/* ---------- option page ---------- */
+.opt-grid { flex: 1; display: grid; grid-template-columns: 101mm 1fr; gap: 11mm; min-height: 0; }
+.txt { display: flex; flex-direction: column; gap: 4.2mm; min-height: 0; }
+.num { font: italic 400 30pt/1 var(--serif); color: var(--tan); }
+.txt .h2 { margin-top: -1mm; }
+.steps { counter-reset: s; display: grid; gap: 1.4mm; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 5mm 1fr; color: var(--ink-2); }
+.steps li::before { content: counter(s); font: 500 7.6pt/1.6 var(--mono); color: var(--acc); }
+.bul { display: grid; gap: 1.2mm; }
+.bul li { display: grid; grid-template-columns: 4mm 1fr; color: var(--ink-2); }
+.bul li::before { content: ""; width: 1.4mm; height: 1.4mm; border-radius: 50%; background: var(--tan); margin-top: 1.6mm; }
+.bul.risk li::before { background: none; border: .3mm solid var(--ink-3); }
+.meters { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm 6mm; padding-top: 3.4mm; border-top: .25mm solid var(--line); }
+.meter { display: flex; justify-content: space-between; align-items: center; font-size: 7.6pt; color: var(--ink-2); }
+.dots { display: inline-flex; gap: 1mm; }
+.dots i { width: 2.2mm; height: 2.2mm; border-radius: 50%; border: .3mm solid var(--ink); }
+.dots i.on { background: var(--ink); }
+.dots.warm i { border-color: var(--acc); }
+.dots.warm i.on { background: var(--tan); border-color: var(--tan); }
+
+.stage { background: var(--stage); border-radius: 4mm; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6mm; padding: 8mm; min-height: 0; }
+.pair { display: flex; gap: 9mm; align-items: flex-start; }
+.fig { display: flex; flex-direction: column; align-items: center; gap: 3mm; }
+.cap { font: 500 6.6pt var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.stage-note { position: absolute; left: 6mm; bottom: 4.5mm; font: 500 6.2pt var(--mono); color: var(--ink-3); letter-spacing: .04em; }
+
+/* ---------- card ---------- */
+.card { width: 62mm; height: 88mm; border-radius: 1.4mm; background: #fff; position: relative; overflow: hidden; box-shadow: 0 7mm 11mm -5mm rgba(0,0,0,.30), 0 .5mm 1.2mm rgba(0,0,0,.14); display: flex; flex-direction: column; }
+.card.land { width: 88mm; height: 62mm; }
+.card .logo, .ticket .logo { height: 3.6mm; width: auto; align-self: flex-start; flex: none; }
+.card img.logo { object-fit: contain; }
+.pad { padding: 5.5mm 5mm; }
+.c-eye { font: 700 5.2pt/1.3 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--acc); }
+.c-h { font: 400 15pt/1.04 var(--serif); letter-spacing: -.01em; }
+.c-p { font-size: 6.2pt; line-height: 1.45; color: var(--ink-2); }
+.c-fine { font-size: 4.8pt; line-height: 1.4; color: var(--ink-3); }
+.c-url { font: 500 4.8pt var(--mono); letter-spacing: .04em; color: var(--ink-3); }
+.c-code { font: 500 7.2pt var(--mono); letter-spacing: .08em; white-space: nowrap; }
+.spacer { flex: 1; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 3mm; }
+
+/* stamp frame — perforated edge like the Imazine stamp covers */
+.stamp { --o: var(--tan); --z: var(--senja-z); --b: var(--acc); padding: 2.4mm; background: var(--o);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, radial-gradient(circle, #0000 .78mm, #000 .82mm) -1.3mm -1.3mm / 2.6mm 2.6mm round padding-box;
+  mask: linear-gradient(#000 0 0) content-box, radial-gradient(circle, #0000 .78mm, #000 .82mm) -1.3mm -1.3mm / 2.6mm 2.6mm round padding-box; }
+.stamp-in { background: var(--z); height: 100%; position: relative; overflow: hidden; border: .5mm solid var(--o); outline: .3mm solid var(--paper); outline-offset: -1.6mm; display: flex; flex-direction: column; }
+.st-letter { font-family: "Bowlby One", sans-serif; color: var(--b); line-height: .8; text-align: center; }
+.st-s { font: 800 5pt var(--ui); letter-spacing: .22em; text-transform: uppercase; }
+
+.qr { display: block; }
+.qr svg { width: 100%; height: 100%; display: block; }
+
+/* ---------- cover page ---------- */
+.cover { padding: 14mm 18mm; background: #fff; }
+.cover-grid { flex: 1; display: grid; grid-template-columns: 1fr 128mm; gap: 8mm; align-items: center; }
+.fan { position: relative; height: 150mm; }
+.fan > .card { position: absolute; }
+
+/* ---------- tables ---------- */
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font: 700 6.8pt/1.3 var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding: 0 3mm 2.4mm 0; border-bottom: .3mm solid var(--ink); }
+td { padding: 1.9mm 3mm 1.9mm 0; border-bottom: .25mm solid var(--line); vertical-align: middle; color: var(--ink-2); font-size: 8.4pt; }
+td b { color: var(--ink); font-weight: 700; }
+td .n { font: italic 400 13pt/1 var(--serif); color: var(--tan); }
+tr.hl td { background: var(--wash); }
+
+/* ---------- prize ---------- */
+.ticket { width: 120mm; height: 62mm; display: flex; border-radius: 2mm; overflow: hidden; box-shadow: 0 8mm 12mm -6mm rgba(0,0,0,.32), 0 .5mm 1.2mm rgba(0,0,0,.14); }
+.ticket .main { flex: 1; background: #111; color: #fff; padding: 6mm; display: flex; flex-direction: column; position: relative; }
+.ticket .stub { width: 32mm; background: var(--tan); color: #141414; padding: 6mm 4mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; border-left: .5mm dashed #141414; position: relative; }
+.ticket .stub::before, .ticket .stub::after { content: ""; position: absolute; left: -2.6mm; width: 5mm; height: 5mm; border-radius: 50%; background: var(--stage); }
+.ticket .stub::before { top: -2.5mm; } .ticket .stub::after { bottom: -2.5mm; }
+
+.ladder { display: grid; gap: 0; }
+.ladder li { display: grid; grid-template-columns: 22mm 1fr; align-items: baseline; padding: 1.5mm 0; border-bottom: .2mm solid var(--line); }
+.ladder .lv { font: 500 6pt var(--mono); color: var(--ink-3); }
+.ladder .pz { font-size: 6.4pt; font-weight: 700; color: var(--ink); }
+.ladder li.top { background: var(--tan); margin: 0 -2mm; padding: 1.8mm 2mm; border-radius: 1mm; border: 0; }
+.ladder li.top .lv, .ladder li.top .pz { color: #141414; }
+
+.box { border: .25mm solid var(--line-strong); border-radius: 2.4mm; padding: 4mm 4.5mm; }
+.box.warm { background: var(--wash); border-color: transparent; }
+.mini { counter-reset: m; display: grid; gap: 1mm; }
+.mini li { counter-increment: m; display: grid; grid-template-columns: 3.2mm 1fr; font-size: 5.6pt; line-height: 1.4; color: var(--ink-2); }
+.mini li::before { content: counter(m); font: 500 5.4pt/1.45 var(--mono); color: var(--acc); }
+.check li { display: grid; grid-template-columns: 5mm 1fr; color: var(--ink-2); padding: .7mm 0; }
+.check li::before { content: ""; width: 2.6mm; height: 2.6mm; border: .3mm solid var(--ink); border-radius: .6mm; margin-top: .5mm; }
+</style>
+</head>
+<body>
+
+<!-- ======================= 1. COVER ======================= -->
+<section class="page cover">
+  <div class="run" style="border:0;margin-bottom:0">
+    <img src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt="imazine" style="height:6mm">
+    <span>Draf konsep · Desember 2026</span>
+  </div>
+  <div class="cover-grid">
+    <div style="display:flex;flex-direction:column;gap:6mm">
+      <p class="eyebrow">Greeting card · 7 opsi konsep</p>
+      <h1 class="h1" style="font-size:50pt">Satu kartu kecil<br>yang membawa<br>mereka kembali.</h1>
+      <p class="lede" style="max-width:118mm">Kumpulan opsi greeting card yang disertakan di setiap Imazine. Tujuannya dua: membuat pembeli memesan lagi di event berikutnya, dan membuat mereka memperkenalkan Imazine kepada orang lain.</p>
+      <div style="display:flex;gap:8mm;margin-top:2mm">
+        <div><p class="mono" style="font-size:18pt;line-height:1">07</p><p class="note">opsi kartu</p></div>
+        <div><p class="mono" style="font-size:18pt;line-height:1">01</p><p class="note">usulan hadiah utama</p></div>
+        <div><p class="mono" style="font-size:18pt;line-height:1">01</p><p class="note">rekomendasi gabungan</p></div>
+      </div>
+    </div>
+    <div class="fan">
+      <!-- back: referral -->
+      <div class="card" style="left:4mm;top:22mm;transform:rotate(-9deg);background:var(--tan)">
+        <div class="pad" style="height:100%;display:flex;flex-direction:column">
+          <p class="c-eye" style="color:#141414">Untuk temanmu</p>
+          <p class="c-h" style="margin-top:3mm;font-size:17pt">Momen mereka juga layak dicetak.</p>
+          <div class="spacer"></div>
+          <img class="logo" src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt="">
+        </div>
+      </div>
+      <!-- middle: stamp -->
+      <div class="card stamp" style="left:64mm;top:18mm;transform:rotate(8deg);--o:var(--laut);--z:var(--laut-z);--b:#2b5658;background:var(--laut);box-shadow:none;filter:drop-shadow(0 4mm 5mm rgba(0,0,0,.25))">
+        <div class="stamp-in">
+          <div class="row" style="padding:3mm 3.4mm 0"><span class="st-s" style="color:#2b5658">Imazine</span><span class="st-s" style="color:#2b5658">2 / 4</span></div>
+          <div class="spacer"></div>
+          <p class="st-letter" style="font-size:118pt">I</p>
+          <div class="spacer"></div>
+          <p class="st-s" style="text-align:center;color:#2b5658;padding-bottom:3.4mm">Z · <u>I</u> · N · E</p>
+        </div>
+      </div>
+      <!-- front: photo -->
+      <div class="card" style="left:30mm;top:44mm;transform:rotate(-1.5deg);background:#111">
+        <img src="../../imazine-handover/site/img/sample-travel.webp" alt="" style="width:100%;height:62%;object-fit:cover;object-position:50% 40%">
+        <div class="pad" style="padding-top:4mm;color:#fff;flex:1;display:flex;flex-direction:column">
+          <p class="c-h" style="font-size:14pt">Terima kasih telah menyimpan ceritamu.</p>
+          <div class="spacer"></div>
+          <img class="logo" src="../../imazine-handover/logo-imazine/imazine-logo-white.png" alt="" style="height:3.2mm">
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note" style="max-width:150mm">Draf untuk diskusi internal The Innovators Studio. Nominal voucher, hadiah, dan periode di dokumen ini adalah usulan yang belum disetujui. Foto di mockup adalah foto contoh dari situs Imazine.</p>
+</section>
+
+<!-- ======================= 2. OVERVIEW ======================= -->
+<section class="page">
+  <div class="run"><img src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt=""><span>Ringkasan</span></div>
+  <div style="display:grid;grid-template-columns:78mm 1fr;gap:12mm;flex:1">
+    <div style="display:flex;flex-direction:column;gap:5mm">
+      <p class="eyebrow">Titik berangkat</p>
+      <h2 class="h2">Imazine jarang dibeli ulang oleh orang yang sama.</h2>
+      <p class="lede" style="font-size:9.6pt">Album seharga Rp250.000 yang dibeli di event bukan pembelian mingguan. Karena itu kartu ini sebaiknya bekerja di dua arah:</p>
+      <div class="box warm">
+        <p class="h3" style="color:var(--acc)">A · Beli ulang</p>
+        <p class="c-p" style="font-size:8pt">Memberi alasan konkret untuk kembali di event berikutnya.</p>
+      </div>
+      <div class="box">
+        <p class="h3">B · Jangkauan</p>
+        <p class="c-p" style="font-size:8pt">Membuat pembeli memperkenalkan Imazine kepada teman dan pengikutnya. Pembeli berikutnya kemungkinan besar datang dari sini.</p>
+      </div>
+      <p class="note" style="margin-top:auto">Skala titik adalah penilaian awal tim, bukan hasil uji. Biaya dan kerumitan: makin banyak titik, makin mahal atau makin rumit.</p>
+    </div>
+    <table>
+      <thead><tr><th style="width:10mm">No.</th><th>Opsi</th><th style="width:22mm">Beli ulang</th><th style="width:22mm">Jangkauan</th><th style="width:18mm">Biaya</th><th style="width:20mm">Kerumitan</th><th style="width:46mm">Paling cocok untuk</th></tr></thead>
+      <tbody>
+        <tr><td><span class="n">01</span></td><td><b>Kumpulkan Z·I·N·E</b><br>perangko huruf yang ditukar</td><td><span class="dots warm"><i class="on"></i><i class="on"></i><i></i></span></td><td><span class="dots warm"><i class="on"></i><i></i><i></i></span></td><td><span class="dots"><i class="on"></i><i></i><i></i></span></td><td><span class="dots"><i class="on"></i><i class="on"></i><i></i></span></td><td>Komunitas yang datang ke beberapa event</td></tr>
+        <tr><td><span class="n">02</span></td><td><b>Tantangan views bertingkat</b><br>TikTok &amp; Instagram</td><td><span class="dots warm"><i class="on"></i><i></i><i></i></span></td><td><span class="dots warm"><i class="on"></i><i class="on"></i><i class="on"></i></span></td><td><span class="dots"><i class="on"></i><i class="on"></i><i></i></span></td><td><span class="dots"><i class="on"></i><i class="on"></i><i></i></span></td><td>Pembeli muda yang aktif membuat konten</td></tr>
+        <tr><td><span class="n">03</span></td><td><b>Huruf di punggung buku</b><br>koleksi lintas edisi</td><td><span class="dots warm"><i class="on"></i><i class="on"></i><i class="on"></i></span></td><td><span class="dots warm"><i class="on"></i><i></i><i></i></span></td><td><span class="dots"><i class="on"></i><i></i><i></i></span></td><td><span class="dots"><i class="on"></i><i class="on"></i><i></i></span></td><td>Keluarga, sekolah, komunitas tahunan</td></tr>
+        <tr class="hl"><td><span class="n">04</span></td><td><b>Kartu referral</b><br>voucher untuk teman</td><td><span class="dots warm"><i class="on"></i><i class="on"></i><i></i></span></td><td><span class="dots warm"><i class="on"></i><i class="on"></i><i class="on"></i></span></td><td><span class="dots"><i class="on"></i><i class="on"></i><i></i></span></td><td><span class="dots"><i class="on"></i><i class="on"></i><i></i></span></td><td>Semua pembeli, termasuk yang datang sekali</td></tr>
+        <tr class="hl"><td><span class="n">05</span></td><td><b>QR ke versi digital</b><br>album yang bisa dibagikan</td><td><span class="dots warm"><i class="on"></i><i></i><i></i></span></td><td><span class="dots warm"><i class="on"></i><i class="on"></i><i></i></span></td><td><span class="dots"><i class="on"></i><i></i><i></i></span></td><td><span class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></span></td><td>Semua pembeli</td></tr>
+        <tr><td><span class="n">06</span></td><td><b>Kartu pos</b><br>dikirim ke orang terdekat</td><td><span class="dots warm"><i class="on"></i><i></i><i></i></span></td><td><span class="dots warm"><i class="on"></i><i class="on"></i><i></i></span></td><td><span class="dots"><i class="on"></i><i class="on"></i><i></i></span></td><td><span class="dots"><i class="on"></i><i></i><i></i></span></td><td>Event keluarga dan perjalanan</td></tr>
+        <tr><td><span class="n">07</span></td><td><b>Kunci harga</b><br>harga launching untuk event berikutnya</td><td><span class="dots warm"><i class="on"></i><i class="on"></i><i class="on"></i></span></td><td><span class="dots warm"><i class="on"></i><i></i><i></i></span></td><td><span class="dots"><i class="on"></i><i></i><i></i></span></td><td><span class="dots"><i class="on"></i><i></i><i></i></span></td><td>Sebelum harga naik ke Rp350.000</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="foot"><span>Imazine · Opsi greeting card</span><span>02</span></div>
+</section>
+
+<!-- ======================= 3. OPSI 01 ======================= -->
+<section class="page">
+  <div class="run"><img src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt=""><span>Opsi 01 / 07</span></div>
+  <div class="opt-grid">
+    <div class="txt">
+      <p class="num">01</p>
+      <h2 class="h2">Kumpulkan Z · I · N · E</h2>
+      <p class="lede">Setiap album disertai satu perangko huruf. Empat huruf yang lengkap dapat ditukar dengan hadiah. Kata "IMAZINE" dipendekkan menjadi "ZINE" agar lebih cepat terkumpul.</p>
+      <div><p class="h3">Cara kerja</p>
+        <ol class="steps">
+          <li>Perangko diberikan berurutan, bukan acak: album pertama Z, kedua I, dan seterusnya.</li>
+          <li>Perangko boleh diberikan atau ditukar dengan teman, sehingga satu kelompok bisa melengkapinya bersama.</li>
+          <li>Set lengkap ditukar dengan satu Imazine gratis di event berikutnya (usulan).</li>
+        </ol></div>
+      <div><p class="h3">Yang perlu diperhatikan</p>
+        <ul class="bul risk">
+          <li>Jangan membuat huruf "langka" yang dibagikan acak. Mekanisme seperti itu dapat tergolong undian berhadiah yang memerlukan izin.</li>
+          <li>Setiap perangko perlu kode unik yang tercatat di pesanan agar tidak bisa dipalsukan.</li>
+          <li>Kurang efektif untuk pengunjung yang hanya datang sekali.</li>
+        </ul></div>
+      <div class="meters">
+        <div class="meter">Beli ulang <span class="dots warm"><i class="on"></i><i class="on"></i><i></i></span></div>
+        <div class="meter">Biaya <span class="dots"><i class="on"></i><i></i><i></i></span></div>
+        <div class="meter">Jangkauan <span class="dots warm"><i class="on"></i><i></i><i></i></span></div>
+        <div class="meter">Kerumitan <span class="dots"><i class="on"></i><i class="on"></i><i></i></span></div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="pair">
+        <div class="fig">
+          <div class="card stamp" style="box-shadow:none;filter:drop-shadow(0 4mm 5mm rgba(0,0,0,.22))">
+            <div class="stamp-in">
+              <div class="row" style="padding:3mm 3.4mm 0"><span class="st-s" style="color:var(--acc)">Imazine</span><span class="st-s" style="color:var(--acc)">1 / 4</span></div>
+              <div class="spacer"></div>
+              <div style="position:relative">
+                <div style="position:absolute;left:50%;top:50%;width:34mm;height:34mm;border-radius:50%;background:var(--paper);transform:translate(-50%,-56%)"></div>
+                <p class="st-letter" style="font-size:118pt;position:relative">Z</p>
+              </div>
+              <div class="spacer"></div>
+              <p class="st-s" style="text-align:center;color:var(--acc);padding-bottom:3.4mm"><u>Z</u> · I · N · E</p>
+            </div>
+          </div>
+          <span class="cap">Depan · perangko</span>
+        </div>
+        <div class="fig">
+          <div class="card">
+            <div class="pad" style="height:100%;display:flex;flex-direction:column;gap:2.6mm">
+              <img class="logo" src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt="">
+              <p class="c-h" style="margin-top:1mm">Kumpulkan keempat perangko.</p>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1.6mm">
+                <div style="aspect-ratio:3/4;background:var(--tan);border-radius:.8mm;display:grid;place-items:center;font:20pt 'Bowlby One';color:var(--paper)">Z</div>
+                <div style="aspect-ratio:3/4;border:.35mm dashed var(--line-strong);border-radius:.8mm;display:grid;place-items:center;font:20pt 'Bowlby One';color:var(--surface-2)">I</div>
+                <div style="aspect-ratio:3/4;border:.35mm dashed var(--line-strong);border-radius:.8mm;display:grid;place-items:center;font:20pt 'Bowlby One';color:var(--surface-2)">N</div>
+                <div style="aspect-ratio:3/4;border:.35mm dashed var(--line-strong);border-radius:.8mm;display:grid;place-items:center;font:20pt 'Bowlby One';color:var(--surface-2)">E</div>
+              </div>
+              <p class="c-p">Tukarkan satu set lengkap dengan satu Imazine gratis di event berikutnya. Perangko boleh kamu berikan kepada teman.</p>
+              <div class="spacer"></div>
+              <div class="row" style="border-top:.25mm solid var(--line);padding-top:2mm"><span class="c-code">IMZ-Z-0142</span><span class="c-url">theinnovatorsstudio.id/imazine</span></div>
+            </div>
+          </div>
+          <span class="cap">Belakang</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:4mm;align-items:center">
+        <span class="cap" style="margin-right:2mm">Satu set</span>
+        <div class="card stamp" style="width:15mm;height:21mm;box-shadow:none;padding:1.2mm;-webkit-mask-size:auto,1.6mm 1.6mm;mask-size:auto,1.6mm 1.6mm"><div class="stamp-in" style="outline:0;justify-content:center"><p class="st-letter" style="font-size:24pt">Z</p></div></div>
+        <div class="card stamp" style="width:15mm;height:21mm;box-shadow:none;padding:1.2mm;--o:var(--laut);--z:var(--laut-z);--b:#2b5658;background:var(--laut);-webkit-mask-size:auto,1.6mm 1.6mm;mask-size:auto,1.6mm 1.6mm"><div class="stamp-in" style="outline:0;justify-content:center"><p class="st-letter" style="font-size:24pt">I</p></div></div>
+        <div class="card stamp" style="width:15mm;height:21mm;box-shadow:none;padding:1.2mm;--o:var(--tomat);--z:var(--tomat-z);--b:#9c3a22;background:var(--tomat);-webkit-mask-size:auto,1.6mm 1.6mm;mask-size:auto,1.6mm 1.6mm"><div class="stamp-in" style="outline:0;justify-content:center"><p class="st-letter" style="font-size:24pt">N</p></div></div>
+        <div class="card stamp" style="width:15mm;height:21mm;box-shadow:none;padding:1.2mm;--o:var(--lila);--z:var(--lila-z);--b:#473f78;background:var(--lila);-webkit-mask-size:auto,1.6mm 1.6mm;mask-size:auto,1.6mm 1.6mm"><div class="stamp-in" style="outline:0;justify-content:center"><p class="st-letter" style="font-size:24pt">E</p></div></div>
+      </div>
+      <span class="stage-note">Palet perangko: Senja, Laut, Tomat, Lila — sama dengan sampul perangko Imazine</span>
+    </div>
+  </div>
+  <div class="foot"><span>Imazine · Opsi greeting card</span><span>03</span></div>
+</section>
+
+<!-- ======================= 4. OPSI 02 ======================= -->
+<section class="page">
+  <div class="run"><img src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt=""><span>Opsi 02 / 07</span></div>
+  <div class="opt-grid">
+    <div class="txt">
+      <p class="num">02</p>
+      <h2 class="h2">Tantangan views bertingkat</h2>
+      <p class="lede">Ajakan membagikan video Imazine di TikTok atau Instagram. Target 1 juta views tetap ada, tetapi ada hadiah di setiap tingkat sehingga semua pembeli punya alasan untuk mengunggah.</p>
+      <div><p class="h3">Cara kerja</p>
+        <ol class="steps">
+          <li>Kartu berisi QR ke template CapCut "membuka Imazine", agar membuat video tidak perlu memikirkan konsep.</li>
+          <li>Pembeli mengunggah dengan tagar dan menandai akun Imazine, lalu mengirim tautan dan tangkapan layar insight.</li>
+          <li>Tim memeriksa views setelah 30 hari dan mengirim hadiah sesuai tingkat.</li>
+        </ol></div>
+      <div><p class="h3">Yang perlu diperhatikan</p>
+        <ul class="bul risk">
+          <li>Semua orang yang tampak di album harus setuju fotonya dibagikan.</li>
+          <li>Batasi jumlah pemenang hadiah utama per periode agar anggaran tetap aman.</li>
+          <li>Tagar #ImazineKu masih usulan; periksa dulu apakah sudah dipakai pihak lain.</li>
+        </ul></div>
+      <div class="meters">
+        <div class="meter">Beli ulang <span class="dots warm"><i class="on"></i><i></i><i></i></span></div>
+        <div class="meter">Biaya <span class="dots"><i class="on"></i><i class="on"></i><i></i></span></div>
+        <div class="meter">Jangkauan <span class="dots warm"><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+        <div class="meter">Kerumitan <span class="dots"><i class="on"></i><i class="on"></i><i></i></span></div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="pair">
+        <div class="fig">
+          <div class="card" style="background:#111;color:#fff">
+            <div class="pad" style="height:100%;display:flex;flex-direction:column;align-items:center;gap:3.4mm">
+              <img class="logo" src="../../imazine-handover/logo-imazine/imazine-logo-white.png" alt="" style="align-self:flex-start">
+              <div style="width:30mm;height:50mm;border-radius:4mm;background:#2a2a2a;padding:1.2mm;position:relative;box-shadow:0 0 0 .4mm #444">
+                <img src="../../imazine-handover/site/img/c-mag-travel.webp" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:3mm">
+                <span style="position:absolute;right:-6mm;bottom:9mm;background:var(--tan);color:#141414;font:500 6pt var(--mono);padding:1mm 2mm;border-radius:99px;white-space:nowrap">▶ 1,0 jt views</span>
+              </div>
+              <p class="c-h" style="text-align:center;font-size:15pt">Tunjukkan<br><i>Imazine</i>-mu.</p>
+            </div>
+          </div>
+          <span class="cap">Depan</span>
+        </div>
+        <div class="fig">
+          <div class="card">
+            <div class="pad" style="height:100%;display:flex;flex-direction:column;gap:2.4mm">
+              <p class="c-eye">Tantangan Imazine</p>
+              <p class="c-h" style="font-size:12.5pt">Makin banyak yang menonton, makin besar hadiahnya.</p>
+              <ul class="ladder" style="margin-top:.6mm">
+                <li><span class="lv">Unggah</span><span class="pz">Voucher Rp25.000</span></li>
+                <li><span class="lv">10 rb views</span><span class="pz">Voucher Rp75.000</span></li>
+                <li><span class="lv">100 rb views</span><span class="pz">1 Imazine gratis</span></li>
+                <li class="top"><span class="lv">1 jt views</span><span class="pz">Imazine Photo Trip</span></li>
+              </ul>
+              <ol class="mini" style="margin-top:1mm">
+                <li>Rekam video saat membuka Imazine-mu.</li>
+                <li>Unggah dengan #ImazineKu dan tandai akun Imazine.</li>
+                <li>Kirim tautannya setelah 30 hari.</li>
+              </ol>
+              <div class="spacer"></div>
+              <div class="row" style="align-items:flex-end">
+                <div><p class="c-code" style="font-size:7pt">#ImazineKu</p><p class="c-fine" style="max-width:30mm">Pindai untuk template video. S&amp;K lengkap di situs Imazine.</p></div>
+                <div class="qr" data-seed="21" style="width:14mm;height:14mm"></div>
+              </div>
+            </div>
+          </div>
+          <span class="cap">Belakang</span>
+        </div>
+      </div>
+      <span class="stage-note">Nominal tiap tingkat adalah usulan · QR contoh</span>
+    </div>
+  </div>
+  <div class="foot"><span>Imazine · Opsi greeting card</span><span>04</span></div>
+</section>
+
+<!-- ======================= 5. OPSI 03 ======================= -->
+<section class="page">
+  <div class="run"><img src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt=""><span>Opsi 03 / 07</span></div>
+  <div class="opt-grid">
+    <div class="txt">
+      <p class="num">03</p>
+      <h2 class="h2">Huruf di punggung buku</h2>
+      <p class="lede">Yang dikoleksi adalah albumnya sendiri. Setiap edisi membawa satu huruf; ketika dijajarkan di rak, punggung-punggung buku itu perlahan membentuk kata IMAZINE.</p>
+      <div><p class="h3">Cara kerja</p>
+        <ol class="steps">
+          <li>Album pertama pembeli bertanda Vol. 01 dengan huruf I, album kedua Vol. 02 dengan huruf M, dan seterusnya.</li>
+          <li>Kartu di dalam album memberi tahu huruf berikutnya dan kapan event selanjutnya.</li>
+          <li>Pembeli yang melengkapi tujuh huruf mendapat edisi kotak koleksi atau hadiah lain (usulan).</li>
+        </ol></div>
+      <div><p class="h3">Yang perlu diperhatikan</p>
+        <ul class="bul risk">
+          <li>Punggung Imazine hanya 5 mm, sehingga hurufnya sangat kecil. Alternatifnya, huruf besar dicetak di pojok sampul belakang.</li>
+          <li>Sistem harus tahu nomor volume tiap pembeli, misalnya dari nomor WhatsApp.</li>
+          <li>Paling kuat untuk pembeli yang membuat album setiap tahun.</li>
+        </ul></div>
+      <div class="meters">
+        <div class="meter">Beli ulang <span class="dots warm"><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+        <div class="meter">Biaya <span class="dots"><i class="on"></i><i></i><i></i></span></div>
+        <div class="meter">Jangkauan <span class="dots warm"><i class="on"></i><i></i><i></i></span></div>
+        <div class="meter">Kerumitan <span class="dots"><i class="on"></i><i class="on"></i><i></i></span></div>
+      </div>
+    </div>
+    <div class="stage" style="flex-direction:row;gap:6mm;align-items:center;padding:6mm">
+      <div class="fig">
+        <div style="display:flex;align-items:flex-end;gap:.8mm;padding:0 1.6mm;border-bottom:1.6mm solid #8a6a4a;height:100mm">
+          <!-- collected spines -->
+          <div style="width:8.4mm;height:94mm;background:#fff;box-shadow:inset -.6mm 0 0 rgba(0,0,0,.08), 0 .6mm 1.6mm rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:3mm 0 2.4mm"><span style="writing-mode:vertical-rl;font:italic 8pt var(--serif)">ima<b style="font:800 7pt var(--ui);font-style:normal">zine</b></span><span style="font:5pt var(--mono)">01</span><span style="font:13pt 'Bowlby One';color:var(--tan)">I</span></div>
+          <div style="width:8.4mm;height:94mm;background:#111;color:#fff;box-shadow:0 .6mm 1.6mm rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:3mm 0 2.4mm"><span style="writing-mode:vertical-rl;font:italic 8pt var(--serif)">ima<b style="font:800 7pt var(--ui);font-style:normal">zine</b></span><span style="font:5pt var(--mono)">02</span><span style="font:13pt 'Bowlby One';color:var(--tan)">M</span></div>
+          <div style="width:8.4mm;height:94mm;background:var(--tan);box-shadow:0 .6mm 1.6mm rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:3mm 0 2.4mm"><span style="writing-mode:vertical-rl;font:italic 8pt var(--serif)">ima<b style="font:800 7pt var(--ui);font-style:normal">zine</b></span><span style="font:5pt var(--mono)">03</span><span style="font:13pt 'Bowlby One';color:#141414">A</span></div>
+          <!-- missing -->
+          <div style="width:8.4mm;height:94mm;border:.35mm dashed var(--line-strong);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:2.4mm"><span style="font:13pt 'Bowlby One';color:var(--surface-2)">Z</span></div>
+          <div style="width:8.4mm;height:94mm;border:.35mm dashed var(--line-strong);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:2.4mm"><span style="font:13pt 'Bowlby One';color:var(--surface-2)">I</span></div>
+          <div style="width:8.4mm;height:94mm;border:.35mm dashed var(--line-strong);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:2.4mm"><span style="font:13pt 'Bowlby One';color:var(--surface-2)">N</span></div>
+          <div style="width:8.4mm;height:94mm;border:.35mm dashed var(--line-strong);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:2.4mm"><span style="font:13pt 'Bowlby One';color:var(--surface-2)">E</span></div>
+        </div>
+        <span class="cap" style="text-align:center">Rak setelah 3 edisi<br>(punggung diperlebar)</span>
+      </div>
+      <div class="fig">
+        <div class="card">
+          <div class="pad" style="height:100%;display:flex;flex-direction:column;gap:2.4mm">
+            <div class="row"><img class="logo" src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt=""><span class="c-code" style="font-size:6pt">VOL. 03</span></div>
+            <p class="c-eye" style="margin-top:2mm">Rakmu sudah membaca</p>
+            <p style="font:26pt/1 'Bowlby One';letter-spacing:.04em">IMA<span style="color:var(--surface-2)">ZINE</span></p>
+            <p class="c-p">Huruf berikutnya, <b>Z</b>, menunggu di edisi keempatmu. Lengkapi ketujuh huruf untuk mendapatkan kotak koleksi Imazine.</p>
+            <div class="spacer"></div>
+            <div style="background:var(--wash);border-radius:1mm;padding:2mm 2.4mm"><p class="c-eye" style="font-size:4.6pt">Event berikutnya</p><p class="c-code" style="font-size:6.4pt;margin-top:.6mm">Diumumkan di @imazine</p></div>
+          </div>
+        </div>
+        <span class="cap">Kartu di dalam Vol. 03</span>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Imazine · Opsi greeting card</span><span>05</span></div>
+</section>
+
+<!-- ======================= 6. OPSI 04 ======================= -->
+<section class="page">
+  <div class="run"><img src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt=""><span>Opsi 04 / 07</span></div>
+  <div class="opt-grid">
+    <div class="txt">
+      <p class="num">04</p>
+      <h2 class="h2">Kartu referral untuk teman</h2>
+      <p class="lede">Kartu yang memang dibuat untuk diberikan. Teman mendapat potongan untuk album pertamanya, dan pemilik kartu mendapat kredit untuk album berikutnya. Kedua tujuan tercapai sekaligus.</p>
+      <div><p class="h3">Cara kerja</p>
+        <ol class="steps">
+          <li>Setiap pesanan menghasilkan satu kode unik yang terhubung ke pembelinya.</li>
+          <li>Teman memasukkan kode saat memesan di situs dan mendapat potongan Rp50.000 (usulan).</li>
+          <li>Setelah pesanan teman lunas, pemilik kode mendapat kredit Rp50.000 untuk album berikutnya.</li>
+        </ol></div>
+      <div><p class="h3">Yang perlu diperhatikan</p>
+        <ul class="bul risk">
+          <li>Perlu kolom kode referral di formulir pesanan dan pencatatan kredit di admin.</li>
+          <li>Tetapkan masa berlaku dan batas pemakaian per kode.</li>
+          <li>Potongan mengurangi margin per album; hitung terhadap biaya cetak.</li>
+        </ul></div>
+      <div class="meters">
+        <div class="meter">Beli ulang <span class="dots warm"><i class="on"></i><i class="on"></i><i></i></span></div>
+        <div class="meter">Biaya <span class="dots"><i class="on"></i><i class="on"></i><i></i></span></div>
+        <div class="meter">Jangkauan <span class="dots warm"><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+        <div class="meter">Kerumitan <span class="dots"><i class="on"></i><i class="on"></i><i></i></span></div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="pair">
+        <div class="fig">
+          <div class="card" style="background:var(--tan)">
+            <div class="pad" style="height:100%;display:flex;flex-direction:column">
+              <p class="c-eye" style="color:#141414">Untuk temanmu</p>
+              <p class="c-h" style="margin-top:4mm;font-size:20pt;line-height:1">Momen mereka juga layak dicetak.</p>
+              <div class="spacer"></div>
+              <p style="font:italic 400 9pt var(--serif);color:var(--warm-ink);margin-bottom:3mm">— dari seseorang yang sudah punya Imazine</p>
+              <img class="logo" src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt="">
+            </div>
+          </div>
+          <span class="cap">Depan</span>
+        </div>
+        <div class="fig">
+          <div class="card">
+            <div class="pad" style="padding-bottom:3mm;display:flex;flex-direction:column;gap:2.2mm;flex:1">
+              <img class="logo" src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt="">
+              <p class="c-h" style="font-size:12.5pt;margin-top:1mm">Berikan kartu ini kepada teman.</p>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:2mm">
+                <div><p class="c-eye" style="font-size:4.6pt">Temanmu</p><p class="mono" style="font-size:8.4pt;font-weight:500">−Rp50.000</p><p class="c-fine">untuk album pertamanya</p></div>
+                <div><p class="c-eye" style="font-size:4.6pt">Kamu</p><p class="mono" style="font-size:8.4pt;font-weight:500">+Rp50.000</p><p class="c-fine">kredit album berikutnya</p></div>
+              </div>
+              <p class="c-eye" style="font-size:4.6pt;margin-top:1.4mm;color:var(--ink-3)">Cara memakai</p>
+              <ol class="mini">
+                <li>Temanmu membuat album di theinnovatorsstudio.id/imazine.</li>
+                <li>Kode di bawah dimasukkan saat memesan.</li>
+                <li>Setelah pesanan lunas, kreditmu tercatat otomatis.</li>
+              </ol>
+            </div>
+            <div style="border-top:.4mm dashed var(--line-strong);background:var(--wash);padding:3mm 5mm 4mm;position:relative">
+              <span style="position:absolute;top:-2.4mm;left:3mm;font-size:7pt;background:#fff;padding:0 .6mm;color:var(--ink-3)">✂</span>
+              <p class="c-eye" style="font-size:4.6pt">Kode untuk temanmu</p>
+              <p class="c-code" style="font-size:11pt;margin-top:.8mm">IMZ-7K2Q</p>
+              <p class="c-fine" style="margin-top:.6mm">Berlaku untuk satu pesanan hingga 31 Maret 2027.</p>
+            </div>
+          </div>
+          <span class="cap">Belakang · bagian bawah disobek</span>
+        </div>
+      </div>
+      <span class="stage-note">Nominal dan masa berlaku adalah usulan</span>
+    </div>
+  </div>
+  <div class="foot"><span>Imazine · Opsi greeting card</span><span>06</span></div>
+</section>
+
+<!-- ======================= 7. OPSI 05 ======================= -->
+<section class="page">
+  <div class="run"><img src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt=""><span>Opsi 05 / 07</span></div>
+  <div class="opt-grid">
+    <div class="txt">
+      <p class="num">05</p>
+      <h2 class="h2">QR ke versi digital</h2>
+      <p class="lede">Album fisik sulit dibagikan, sedangkan tautan mudah. Kartu ini membuka versi digital album yang dapat dibalik seperti buku, dan setiap orang yang membukanya melihat ajakan untuk membuat Imazine sendiri.</p>
+      <div><p class="h3">Cara kerja</p>
+        <ol class="steps">
+          <li>Setiap pesanan mendapat tautan pribadi ke preview album yang sudah ada di situs.</li>
+          <li>Pembeli membagikan tautan ke keluarga atau grup WhatsApp.</li>
+          <li>Halaman itu menampilkan tombol "Buat Imazine-mu" dengan kode referral pemilik album.</li>
+        </ol></div>
+      <div><p class="h3">Yang perlu diperhatikan</p>
+        <ul class="bul risk">
+          <li>Foto pembeli bersifat pribadi: tautan harus sulit ditebak, tidak terindeks mesin pencari, dan dapat dinonaktifkan.</li>
+          <li>Perlu halaman baru dan penyimpanan foto yang lebih lama.</li>
+          <li>Paling kuat jika digabung dengan opsi 04.</li>
+        </ul></div>
+      <div class="meters">
+        <div class="meter">Beli ulang <span class="dots warm"><i class="on"></i><i></i><i></i></span></div>
+        <div class="meter">Biaya <span class="dots"><i class="on"></i><i></i><i></i></span></div>
+        <div class="meter">Jangkauan <span class="dots warm"><i class="on"></i><i class="on"></i><i></i></span></div>
+        <div class="meter">Kerumitan <span class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="pair">
+        <div class="fig">
+          <div class="card">
+            <img src="../../imazine-handover/site/img/sample-travel.webp" alt="" style="width:100%;height:56mm;object-fit:cover;object-position:50% 45%">
+            <div class="pad" style="padding-top:3.6mm;flex:1;display:flex;flex-direction:column">
+              <p class="c-h" style="font-size:13pt">Terima kasih telah menyimpan ceritamu.</p>
+              <div class="spacer"></div>
+              <img class="logo" src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt="" style="height:3.2mm">
+            </div>
+          </div>
+          <span class="cap">Depan · foto dari album pembeli</span>
+        </div>
+        <div class="fig">
+          <div class="card">
+            <div class="pad" style="height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2.6mm">
+              <p class="c-eye" style="margin-top:1mm">Versi digital</p>
+              <p class="c-h" style="font-size:13pt">Buka dan bagikan albummu di mana saja.</p>
+              <div style="padding:2.4mm;border:.25mm solid var(--line);border-radius:1.6mm;margin-top:1mm"><div class="qr" data-seed="5" style="width:27mm;height:27mm"></div></div>
+              <p class="c-p" style="max-width:46mm">Tautan ini pribadi. Hanya orang yang kamu beri tautan yang dapat membukanya.</p>
+              <div class="spacer"></div>
+              <span class="c-url">No. IMZ-BL39KY</span>
+            </div>
+          </div>
+          <span class="cap">Belakang</span>
+        </div>
+      </div>
+      <span class="stage-note">QR contoh · nomor pesanan contoh</span>
+    </div>
+  </div>
+  <div class="foot"><span>Imazine · Opsi greeting card</span><span>07</span></div>
+</section>
+
+<!-- ======================= 8. OPSI 06 ======================= -->
+<section class="page">
+  <div class="run"><img src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt=""><span>Opsi 06 / 07</span></div>
+  <div class="opt-grid">
+    <div class="txt">
+      <p class="num">06</p>
+      <h2 class="h2">Kartu pos dari album</h2>
+      <p class="lede">Dua kartu pos bergambar foto pilihan dari album pembeli. Kartu ini dikirim atau diberikan kepada orang tua, pasangan, atau teman, sehingga Imazine berpindah tangan secara fisik.</p>
+      <div><p class="h3">Cara kerja</p>
+        <ol class="steps">
+          <li>Saat cetak, sistem memilih dua foto dari album, misalnya foto sampul dan satu foto halaman tengah.</li>
+          <li>Sisi belakang berbentuk kartu pos lengkap dengan ruang pesan dan alamat.</li>
+          <li>Pojok bawah memuat QR kecil "Buat album sendiri" dengan kode referral.</li>
+        </ol></div>
+      <div><p class="h3">Yang perlu diperhatikan</p>
+        <ul class="bul risk">
+          <li>Menambah biaya cetak per pesanan dan satu langkah di proses produksi.</li>
+          <li>Pilih foto yang tajam; foto ponsel beresolusi rendah akan pecah.</li>
+        </ul></div>
+      <div class="meters">
+        <div class="meter">Beli ulang <span class="dots warm"><i class="on"></i><i></i><i></i></span></div>
+        <div class="meter">Biaya <span class="dots"><i class="on"></i><i class="on"></i><i></i></span></div>
+        <div class="meter">Jangkauan <span class="dots warm"><i class="on"></i><i class="on"></i><i></i></span></div>
+        <div class="meter">Kerumitan <span class="dots"><i class="on"></i><i></i><i></i></span></div>
+      </div>
+    </div>
+    <div class="stage" style="gap:5mm">
+      <div class="fig">
+        <div class="card land">
+          <img src="../../imazine-handover/site/img/sample-travel.webp" alt="" style="width:100%;height:100%;object-fit:cover;object-position:50% 52%">
+          <img src="../../imazine-handover/logo-imazine/imazine-logo-white.png" alt="" style="position:absolute;left:4mm;top:4mm;height:3.4mm">
+          <span style="position:absolute;right:4mm;bottom:3.4mm;font:500 5.4pt var(--mono);color:#fff;letter-spacing:.06em">PADAR · 2026</span>
+        </div>
+        <span class="cap">Depan · foto dari album pembeli</span>
+      </div>
+      <div class="fig">
+        <div class="card land">
+          <div style="display:grid;grid-template-columns:1fr 1fr;height:100%">
+            <div style="padding:5mm 4mm 4mm 5mm;border-right:.25mm solid var(--line);display:flex;flex-direction:column">
+              <p style="font:13pt/1.15 'Caveat Brush';color:#2e2e2e">Ini dari album kita. Sampai ketemu di perjalanan berikutnya!</p>
+              <div class="spacer"></div>
+              <div class="row" style="align-items:flex-end">
+                <p class="c-fine" style="max-width:24mm">Ingin membuat album sendiri? Pindai kodenya.</p>
+                <div class="qr" data-seed="11" style="width:9mm;height:9mm"></div>
+              </div>
+            </div>
+            <div style="padding:4mm 5mm 5mm 4mm;display:flex;flex-direction:column">
+              <div style="align-self:flex-end;width:15mm;height:19mm" class="stamp">
+                <div class="stamp-in" style="outline:0;justify-content:center;align-items:center">
+                  <img src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt="" style="height:1.8mm">
+                </div>
+              </div>
+              <div class="spacer"></div>
+              <div style="display:grid;gap:4mm;margin-bottom:1mm">
+                <span style="border-bottom:.25mm solid var(--line-strong)"></span><span style="border-bottom:.25mm solid var(--line-strong)"></span><span style="border-bottom:.25mm solid var(--line-strong)"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <span class="cap">Belakang</span>
+      </div>
+      <span class="stage-note">Ukuran kartu pos usulan A6 landscape · QR contoh</span>
+    </div>
+  </div>
+  <div class="foot"><span>Imazine · Opsi greeting card</span><span>08</span></div>
+</section>
+
+<!-- ======================= 9. OPSI 07 ======================= -->
+<section class="page">
+  <div class="run"><img src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt=""><span>Opsi 07 / 07</span></div>
+  <div class="opt-grid">
+    <div class="txt">
+      <p class="num">07</p>
+      <h2 class="h2">Kunci harga untuk edisi berikutnya</h2>
+      <p class="lede">Pembeli yang mendaftar mendapat harga launching Rp250.000 untuk satu album di event berikutnya, meskipun harga normal nanti Rp350.000. Ini mekanisme paling sederhana untuk mengikat orang ke event selanjutnya.</p>
+      <div><p class="h3">Cara kerja</p>
+        <ol class="steps">
+          <li>Pembeli memindai QR dan mendaftarkan nomor WhatsApp.</li>
+          <li>Tim mengabarkan jadwal dan lokasi event berikutnya ke daftar itu.</li>
+          <li>Saat memesan, nomor yang terdaftar otomatis mendapat harga yang dikunci.</li>
+        </ol></div>
+      <div><p class="h3">Yang perlu diperhatikan</p>
+        <ul class="bul risk">
+          <li>Hanya berarti jika harga normal benar-benar akan naik. Tetapkan dulu kapan harga launching berakhir.</li>
+          <li>Daftar WhatsApp memerlukan persetujuan pembeli untuk dihubungi.</li>
+        </ul></div>
+      <div class="meters">
+        <div class="meter">Beli ulang <span class="dots warm"><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+        <div class="meter">Biaya <span class="dots"><i class="on"></i><i></i><i></i></span></div>
+        <div class="meter">Jangkauan <span class="dots warm"><i class="on"></i><i></i><i></i></span></div>
+        <div class="meter">Kerumitan <span class="dots"><i class="on"></i><i></i><i></i></span></div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="pair">
+        <div class="fig">
+          <div class="card" style="background:#111;color:#fff">
+            <div class="pad" style="height:100%;display:flex;flex-direction:column">
+              <p class="c-eye" style="color:var(--tan)">Vol. 02 menunggu</p>
+              <p class="c-h" style="margin-top:4mm;font-size:22pt;line-height:.98">Sampai jumpa di edisi berikutnya.</p>
+              <div class="spacer"></div>
+              <img class="logo" src="../../imazine-handover/logo-imazine/imazine-logo-white.png" alt="">
+            </div>
+          </div>
+          <span class="cap">Depan</span>
+        </div>
+        <div class="fig">
+          <div class="card">
+            <div class="pad" style="height:100%;display:flex;flex-direction:column;gap:2.4mm">
+              <img class="logo" src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt="">
+              <p class="c-h" style="font-size:12.5pt;margin-top:1mm">Harga launching tetap untukmu.</p>
+              <div>
+                <p class="mono" style="font-size:6.4pt;color:var(--ink-3);text-decoration:line-through">Rp350.000</p>
+                <p class="mono" style="font-size:17pt;font-weight:500;line-height:1.1;color:var(--acc)">Rp250.000</p>
+              </div>
+              <p class="c-p">Untuk satu album di event Imazine berikutnya. Daftarkan nomor WhatsApp-mu agar kami kabari jadwalnya.</p>
+              <ol class="mini" style="margin-top:1mm">
+                <li>Pindai QR dan isi nomor WhatsApp-mu.</li>
+                <li>Kami kabari jadwal dan lokasi event berikutnya.</li>
+                <li>Harga Rp250.000 berlaku otomatis saat kamu memesan.</li>
+              </ol>
+              <div class="spacer"></div>
+              <div class="row" style="align-items:flex-end">
+                <div><p class="c-eye" style="font-size:4.6pt">Pindai untuk mendaftar</p><p class="c-code" style="font-size:6.4pt;margin-top:.6mm">IMZ-LOCK-0142</p></div>
+                <div class="qr" data-seed="33" style="width:14mm;height:14mm"></div>
+              </div>
+            </div>
+          </div>
+          <span class="cap">Belakang</span>
+        </div>
+      </div>
+      <span class="stage-note">QR contoh</span>
+    </div>
+  </div>
+  <div class="foot"><span>Imazine · Opsi greeting card</span><span>09</span></div>
+</section>
+
+<!-- ======================= 10. HADIAH ======================= -->
+<section class="page">
+  <div class="run"><img src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt=""><span>Hadiah utama</span></div>
+  <div style="display:grid;grid-template-columns:101mm 1fr;gap:11mm;flex:1;min-height:0">
+    <div class="txt" style="gap:4mm">
+      <p class="eyebrow">Usulan hadiah 1 juta views</p>
+      <h2 class="h2">Imazine Photo Trip</h2>
+      <p class="lede">Hadiahnya adalah pengalaman yang menghasilkan Imazine baru. Orang yang tertarik adalah calon pembeli, bukan pemburu hadiah, dan pemenangnya hampir pasti membagikan perjalanan serta albumnya.</p>
+      <div><p class="h3">Isi paket</p>
+        <ul class="bul">
+          <li>Sesi foto profesional untuk pemenang dan 1–3 orang terdekat di lokasi pilihan.</li>
+          <li>Imazine edisi spesial dari sesi itu: hardcover, edisi terbatas, nama pemenang di sampul.</li>
+          <li>Tampil di kampanye resmi Imazine: unggahan, banner event, atau halaman situs.</li>
+        </ul></div>
+      <div><p class="h3">Syarat yang perlu ditulis</p>
+        <ul class="bul risk">
+          <li>Maksimal 3 pemenang hadiah utama per 3 bulan.</li>
+          <li>Views dihitung 30 hari sejak unggah; video publik dengan tagar dan tag akun Imazine.</li>
+          <li>Bukti berupa tangkapan layar insight yang diperiksa tim.</li>
+          <li>Tentukan siapa yang menanggung pajak hadiah; konsultasikan dengan konsultan pajak.</li>
+        </ul></div>
+      <p class="note" style="margin-top:auto">Perkiraan anggaran hadiah utama Rp3–10 juta. Angka ini perkiraan kasar dan belum dihitung terhadap biaya produksi.</p>
+    </div>
+    <div class="stage" style="gap:7mm">
+      <div class="ticket">
+        <div class="main">
+          <div class="row"><img src="../../imazine-handover/logo-imazine/imazine-logo-white.png" alt="" style="height:3.8mm"><span class="mono" style="font-size:6pt;color:#9c9c9c;letter-spacing:.08em">NO. 001 / 003</span></div>
+          <p class="c-eye" style="color:var(--tan);margin-top:5mm">Hadiah 1 juta views</p>
+          <p style="font:400 24pt/1 var(--serif);margin-top:1.6mm">Imazine <i>Photo Trip</i></p>
+          <div class="spacer"></div>
+          <div style="display:flex;gap:6mm">
+            <div><p class="c-eye" style="color:#9c9c9c;font-size:4.6pt">Untuk</p><p style="font-size:7pt;font-weight:700">Pemenang + 3 orang</p></div>
+            <div><p class="c-eye" style="color:#9c9c9c;font-size:4.6pt">Termasuk</p><p style="font-size:7pt;font-weight:700">Sesi foto · Edisi hardcover</p></div>
+          </div>
+        </div>
+        <div class="stub">
+          <p class="c-eye" style="color:#141414;font-size:4.6pt;text-align:center">Tantangan Imazine</p>
+          <p style="font:20pt/1 'Bowlby One';text-align:center">1<br><span style="font-size:9pt">JUTA</span></p>
+          <span class="mono" style="font-size:5.4pt">#ImazineKu</span>
+        </div>
+      </div>
+      <div style="width:120mm;display:grid;grid-template-columns:1fr 1fr;gap:5mm">
+        <div class="box" style="background:#fff;border-color:transparent">
+          <p class="h3">Tingkat hadiah</p>
+          <ul class="ladder">
+            <li><span class="lv">Unggah</span><span class="pz">Voucher Rp25.000</span></li>
+            <li><span class="lv">10 rb views</span><span class="pz">Voucher Rp75.000</span></li>
+            <li><span class="lv">100 rb views</span><span class="pz">1 Imazine gratis</span></li>
+            <li class="top"><span class="lv">1 jt views</span><span class="pz">Photo Trip</span></li>
+          </ul>
+        </div>
+        <div class="box" style="background:#fff;border-color:transparent">
+          <p class="h3">Alternatif</p>
+          <ul class="ladder">
+            <li><span class="lv">Hemat</span><span class="pz">Gratis Imazine 1 tahun</span></li>
+            <li><span class="lv">Mudah</span><span class="pz">Uang tunai</span></li>
+            <li><span class="lv">Nyambung</span><span class="pz">Kamera instan</span></li>
+            <li><span class="lv">Maksimal</span><span class="pz">Trip + uang saku</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Imazine · Opsi greeting card</span><span>10</span></div>
+</section>
+
+<!-- ======================= 11. REKOMENDASI ======================= -->
+<section class="page">
+  <div class="run"><img src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt=""><span>Rekomendasi</span></div>
+  <div style="display:grid;grid-template-columns:101mm 1fr;gap:11mm;flex:1;min-height:0">
+    <div class="txt" style="gap:4mm">
+      <p class="eyebrow">Gabungan opsi 05 + 04 + 02</p>
+      <h2 class="h2">Satu kartu, dua sisi, dua tujuan.</h2>
+      <p class="lede">Untuk pengunjung event yang kebanyakan datang sekali, kartu sebaiknya mendorong mereka membagikan dan mengajak teman. Opsi koleksi (01 dan 03) disimpan untuk event komunitas yang pengunjungnya berulang.</p>
+      <div class="box warm">
+        <p class="h3" style="color:var(--acc)">Keputusan yang dibutuhkan</p>
+        <ul class="check">
+          <li>Anggaran hadiah utama dan jumlah pemenang per periode</li>
+          <li>Nominal voucher referral dan masa berlakunya</li>
+          <li>Tagar dan akun resmi yang dipakai di kartu</li>
+          <li>Siapa yang menanggung pajak hadiah</li>
+          <li>Kapan harga launching Rp250.000 berakhir</li>
+        </ul>
+      </div>
+      <div><p class="h3">Langkah berikutnya</p>
+        <ol class="steps">
+          <li>Setujui opsi dan nominal.</li>
+          <li>Tambahkan kode referral di formulir pesanan dan admin.</li>
+          <li>Tulis S&amp;K lengkap, lalu siapkan file cetak kartu.</li>
+        </ol></div>
+    </div>
+    <div class="stage">
+      <div class="pair">
+        <div class="fig">
+          <div class="card">
+            <img src="../../imazine-handover/site/img/sample-travel.webp" alt="" style="width:100%;height:50mm;object-fit:cover;object-position:50% 45%">
+            <div class="pad" style="padding-top:3.4mm;flex:1;display:flex;flex-direction:column;gap:2mm">
+              <p class="c-h" style="font-size:12pt">Terima kasih telah menyimpan ceritamu.</p>
+              <div class="spacer"></div>
+              <div class="row" style="align-items:flex-end">
+                <div><p class="c-eye" style="font-size:4.6pt">Versi digital</p><p class="c-fine" style="max-width:30mm">Pindai untuk membuka dan membagikan albummu.</p></div>
+                <div class="qr" data-seed="5" style="width:13mm;height:13mm"></div>
+              </div>
+            </div>
+          </div>
+          <span class="cap">Depan · 05</span>
+        </div>
+        <div class="fig">
+          <div class="card">
+            <div class="pad" style="padding-bottom:3mm;display:flex;flex-direction:column;gap:2mm;flex:1">
+              <div class="row"><p class="c-eye">Tantangan Imazine</p><img class="logo" src="../../imazine-handover/logo-imazine/imazine-logo-black.png" alt="" style="height:2.8mm"></div>
+              <p class="c-h" style="font-size:11pt">Unggah video Imazine-mu dengan #ImazineKu.</p>
+              <ul class="ladder">
+                <li style="padding:1.1mm 0"><span class="lv">Unggah</span><span class="pz">Voucher Rp25.000</span></li>
+                <li style="padding:1.1mm 0"><span class="lv">100 rb views</span><span class="pz">1 Imazine gratis</span></li>
+                <li class="top" style="padding:1.3mm 2mm"><span class="lv">1 jt views</span><span class="pz">Imazine Photo Trip</span></li>
+              </ul>
+              <ol class="mini" style="margin-top:1mm">
+                <li>Rekam video saat membuka Imazine-mu.</li>
+                <li>Tandai akun Imazine, lalu kirim tautannya setelah 30 hari.</li>
+              </ol>
+            </div>
+            <div style="border-top:.4mm dashed var(--line-strong);background:var(--wash);padding:2.6mm 5mm 3.6mm;position:relative">
+              <span style="position:absolute;top:-2.4mm;left:3mm;font-size:7pt;background:#fff;padding:0 .6mm;color:var(--ink-3)">✂</span>
+              <div class="row">
+                <div><p class="c-eye" style="font-size:4.6pt">Untuk teman · −Rp50.000</p><p class="c-code" style="font-size:10pt;margin-top:.6mm">IMZ-7K2Q</p></div>
+                <p class="c-fine" style="text-align:right;max-width:20mm">Kamu mendapat kredit Rp50.000</p>
+              </div>
+            </div>
+          </div>
+          <span class="cap">Belakang · 02 + 04</span>
+        </div>
+      </div>
+      <span class="stage-note">Mockup rekomendasi · nominal usulan · QR contoh</span>
+    </div>
+  </div>
+  <div class="foot"><span>Imazine · Opsi greeting card</span><span>11</span></div>
+</section>
+
+<script>
+// QR contoh (bukan QR asli): pola acak yang stabil + tiga penanda sudut
+document.querySelectorAll('.qr').forEach(function (el) {
+  var n = 25, x = (+el.dataset.seed || 7) * 7919;
+  function r() { x = (x * 9301 + 49297) % 233280; return x / 233280; }
+  var corners = [[0, 0], [0, n - 7], [n - 7, 0]], s = '';
+  for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) {
+    var on = null;
+    for (var k = 0; k < 3; k++) {
+      var a = corners[k][0], b = corners[k][1];
+      if (i >= a - 1 && i <= a + 7 && j >= b - 1 && j <= b + 7) {
+        var u = i - a, v = j - b;
+        on = (u >= 0 && u <= 6 && v >= 0 && v <= 6) && (u === 0 || u === 6 || v === 0 || v === 6 || (u >= 2 && u <= 4 && v >= 2 && v <= 4));
+      }
+    }
+    if (on === null) on = r() < 0.48;
+    if (on) s += '<rect x="' + j + '" y="' + i + '" width="1.02" height="1.02"/>';
+  }
+  el.innerHTML = '<svg viewBox="0 0 25 25" shape-rendering="crispEdges" fill="#111">' + s + '</svg>';
+});
+</script>
+</body>
+</html>

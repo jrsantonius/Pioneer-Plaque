@@ -88,8 +88,24 @@ function coversOf(cat) {
 }
 /* Sampul yang bisa dipilih pembeli. Sampul perangko (art) dihapus dari pilihan per review 18 Nov 2026, tapi datanya tetap
    ada di coversOf supaya halaman album admin masih bisa menampilkan pesanan lama yang memakai sampul perangko. */
-function pickableCovers(cat) { return coversOf(cat).filter(function (c) { return c.mag && (!cat.mags || cat.mags.indexOf(c.mag) >= 0); }); }   /* 1 Des 2026: tiap tema hanya gaya miliknya (cat.mags); coversOf tetap memuat semua gaya untuk pesanan lama */   /* review 20 Nov 2026: hanya Cover Majalah; sampul ilustrasi (Bali 2026 dll.) tetap ada di data untuk pesanan lama */
+/* 1 Des 2026 (permintaan user, sore): sesudah memilih tema, rak kembali memuat kelima gaya Cover Majalah. Dua gaya milik tema
+   (cat.mags) tetap di depan dan cover awal tetap HOME_COVER, jadi tampilan pertamanya sama seperti sebelumnya; tiga gaya lain menyusul. */
+function pickableCovers(cat) {
+  var own = cat.mags || [];
+  return coversOf(cat).filter(function (c) { return c.mag; }).sort(function (a, b) {
+    var x = own.indexOf(a.mag) < 0 ? 1 : 0, y = own.indexOf(b.mag) < 0 ? 1 : 0;
+    return x - y || MAG_ORDER.indexOf(a.mag) - MAG_ORDER.indexOf(b.mag);
+  });
+}
 function coverOf(cat, id) { var l = coversOf(cat); return l.filter(function (c) { return c.id === id; })[0] || l.filter(function (c) { return c.id === cat.cover.id; })[0]; }
+/* Best for (1 Des 2026, permintaan user): tema di beranda hanya pembuka; acara dan jenis foto yang cocok ditulis di tiap template,
+   tampil sebagai "Best for: ..." di langkah layout. Sama untuk semua tema, sesuai jenis templatenya. */
+var BEST_FOR = {
+  one: ['Wedding and prewedding portraits', 'Family portraits', 'Maternity and newborn shoots', 'Scenic travel shots', 'Graduation photos'],
+  many: ['Holidays and trips', 'Birthday parties', 'Wedding receptions', 'Lebaran with the family', 'A year in review'],
+  scattered: ['Road trips', 'Weekend getaways', 'Gatherings and reunions', 'Everyday phone snaps', 'Kids growing up'],
+  text: ['Love stories', 'Anniversary letters', 'Letters to your kids', 'Umrah and long trips', 'Baby’s first year']
+};
 var LAYOUTS = {
   'travel-1-scattered-street-notes': { name: 'Scattered Street Notes', desc: 'Photos scattered like travel notes, with a big title for each section.' },
   'travel-2-staircase-frames': { name: 'Staircase Frames', desc: 'Frames that step down like stairs. Holds the most photos.' },
@@ -110,23 +126,23 @@ var LAYOUTS = {
   'metime-1-full-page': { name: 'Full Page', desc: 'One photo on every page, edge to edge, with no text. Your photos tell the story.' },
   /* empat layout isi per tema (1 Des 2026). tpl = desain yang dipakai; id layout tetap per tema supaya teks bawaan (IMZ_COPY)
      mengikuti tema dari awalan id-nya, dan pesanan menyimpan id ini apa adanya. */
-  'travel-a-one-photo': { name: 'One Photo - Full Page', tpl: 'metime-1-full-page', desc: 'For your solo trips. One photo fills each page, edge to edge, with no text. Best for Full HD photos (1920 × 1080 or larger).' },
-  'travel-b-many-photo': { name: 'Many Photo - Full Page', tpl: 'full-2-many-photo', desc: 'For your solo trips. Two to four photos fill each page, edge to edge. Works with medium HD photos (around 1280 × 720).' },
-  'travel-c-scattered': { name: 'Scattered', tpl: 'travel-1-scattered-street-notes', desc: 'For your solo trips. Photos scattered across the page like travel notes. Works with any kind of photo.' },
+  'travel-a-one-photo': { name: 'One Photo - Full Page', tpl: 'metime-1-full-page', best: BEST_FOR.one, desc: 'For your solo trips. One photo fills each page, edge to edge, with no text. Best for Full HD photos (1920 × 1080 or larger).' },
+  'travel-b-many-photo': { name: 'Many Photo - Full Page', tpl: 'full-2-many-photo', best: BEST_FOR.many, desc: 'For your solo trips. Two to four photos fill each page, edge to edge. Works with medium HD photos (around 1280 × 720).' },
+  'travel-c-scattered': { name: 'Scattered', tpl: 'travel-1-scattered-street-notes', best: BEST_FOR.scattered, desc: 'For your solo trips. Photos scattered across the page like travel notes. Works with any kind of photo.' },
   'travel-d-text-heavy': { name: 'Text Heavy', tpl: 'sol-4-quiet-letters', desc: 'For your solo trips. Lots of lines to write the story behind each place. Works with any kind of photo.' },
-  'event-a-one-photo': { name: 'One Photo - Full Page', tpl: 'metime-1-full-page', desc: 'For big days with your partner. One photo fills each page, edge to edge, with no text. Best for Full HD photos (1920 × 1080 or larger).' },
-  'event-b-many-photo': { name: 'Many Photo - Full Page', tpl: 'full-2-many-photo', desc: 'For big days with your partner. Two to four photos fill each page, edge to edge. Works with medium HD photos (around 1280 × 720).' },
-  'event-c-scattered': { name: 'Scattered', tpl: 'travel-1-scattered-street-notes', desc: 'For big days with your partner. Photos scattered across the page like a party scrapbook. Works with any kind of photo.' },
+  'event-a-one-photo': { name: 'One Photo - Full Page', tpl: 'metime-1-full-page', best: BEST_FOR.one, desc: 'For big days with your partner. One photo fills each page, edge to edge, with no text. Best for Full HD photos (1920 × 1080 or larger).' },
+  'event-b-many-photo': { name: 'Many Photo - Full Page', tpl: 'full-2-many-photo', best: BEST_FOR.many, desc: 'For big days with your partner. Two to four photos fill each page, edge to edge. Works with medium HD photos (around 1280 × 720).' },
+  'event-c-scattered': { name: 'Scattered', tpl: 'travel-1-scattered-street-notes', best: BEST_FOR.scattered, desc: 'For big days with your partner. Photos scattered across the page like a party scrapbook. Works with any kind of photo.' },
   'event-d-text-heavy': { name: 'Text Heavy', tpl: 'sol-4-quiet-letters', desc: 'For big days with your partner. Lots of lines to write about the day, from the vows to the speeches. Works with any kind of photo.' },
-  'sol-a-one-photo': { name: 'One Photo - Full Page', tpl: 'metime-1-full-page', desc: 'For everyday life with your family. One photo fills each page, edge to edge, with no text. Best for Full HD photos (1920 × 1080 or larger).' },
-  'sol-b-many-photo': { name: 'Many Photo - Full Page', tpl: 'full-2-many-photo', desc: 'For everyday life with your family. Two to four photos fill each page, edge to edge. Works with medium HD photos (around 1280 × 720).' },
-  'sol-c-scattered': { name: 'Scattered', tpl: 'travel-1-scattered-street-notes', desc: 'For everyday life with your family. Photos scattered across the page like a family scrapbook. Works with any kind of photo.' },
+  'sol-a-one-photo': { name: 'One Photo - Full Page', tpl: 'metime-1-full-page', best: BEST_FOR.one, desc: 'For everyday life with your family. One photo fills each page, edge to edge, with no text. Best for Full HD photos (1920 × 1080 or larger).' },
+  'sol-b-many-photo': { name: 'Many Photo - Full Page', tpl: 'full-2-many-photo', best: BEST_FOR.many, desc: 'For everyday life with your family. Two to four photos fill each page, edge to edge. Works with medium HD photos (around 1280 × 720).' },
+  'sol-c-scattered': { name: 'Scattered', tpl: 'travel-1-scattered-street-notes', best: BEST_FOR.scattered, desc: 'For everyday life with your family. Photos scattered across the page like a family scrapbook. Works with any kind of photo.' },
   'sol-d-text-heavy': { name: 'Text Heavy', tpl: 'sol-4-quiet-letters', desc: 'For everyday life with your family. Lots of lines to write notes the family can read again later. Works with any kind of photo.' },
   /* Text Heavy baru (1 Des 2026, permintaan user): fokus tulisan, garis bawah tercetak untuk tulisan tangan, klik garis untuk mengetik.
      Id -d- (desain Quiet Letters) tetap ada untuk pesanan yang sudah memakainya. */
-  'travel-e-text-heavy': { name: 'Text Heavy', tpl: 'text-1-lined-journal', desc: 'For your solo trips. Mostly writing: ruled lines to write the story by hand, with a photo on some pages. Click a line if you would rather type. Works with any kind of photo.' },
-  'event-e-text-heavy': { name: 'Text Heavy', tpl: 'text-1-lined-journal', desc: 'For big days with your partner. Mostly writing: ruled lines to write the story by hand, with a photo on some pages. Click a line if you would rather type. Works with any kind of photo.' },
-  'sol-e-text-heavy': { name: 'Text Heavy', tpl: 'text-1-lined-journal', desc: 'For everyday life with your family. Mostly writing: ruled lines to write the story by hand, with a photo on some pages. Click a line if you would rather type. Works with any kind of photo.' }
+  'travel-e-text-heavy': { name: 'Text Heavy', tpl: 'text-1-lined-journal', best: BEST_FOR.text, desc: 'For your solo trips. Mostly writing: ruled lines to write the story by hand, with a photo on some pages. Click a line if you would rather type. Works with any kind of photo.' },
+  'event-e-text-heavy': { name: 'Text Heavy', tpl: 'text-1-lined-journal', best: BEST_FOR.text, desc: 'For big days with your partner. Mostly writing: ruled lines to write the story by hand, with a photo on some pages. Click a line if you would rather type. Works with any kind of photo.' },
+  'sol-e-text-heavy': { name: 'Text Heavy', tpl: 'text-1-lined-journal', best: BEST_FOR.text, desc: 'For everyday life with your family. Mostly writing: ruled lines to write the story by hand, with a photo on some pages. Click a line if you would rather type. Works with any kind of photo.' }
 };
 /* layout dengan tpl memakai desain template lain dengan id-nya sendiri (IMZ_TPL tidak ada saat file ini dimuat tanpa data template) */
 if (typeof IMZ_TPL !== 'undefined') Object.keys(LAYOUTS).forEach(function (id) {
@@ -570,24 +586,33 @@ function byDate(photos, idxs) {
     return a - b;
   });
 }
+function shuffled(list) {
+  var a = list.slice();
+  for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; }
+  return a;
+}
 /* Pour photos into empty slots in page order. Inside one page, pair each slot
-   with the photo whose shape fits it best, so less of the picture is cropped. */
-function pourPhotos(album, idxs, startPage) {
-  var queue = byDate(album.photos, idxs), placed = 0, n = album.pages.length, st = startPage || 0;
+   with the photo whose shape fits it best, so less of the picture is cropped.
+   mix: acak urutan foto (8 Des 2026, permintaan user), bukan urut tanggal, supaya album tidak membosankan. */
+function placeOnPage(album, pi, spots, take) {
+  var ar = function (si) { var g = slotGeo(album, pi, si); return Math.log(g[2] / g[3]); };
+  spots.slice(0, take.length)
+    .sort(function (a, b) { return Math.abs(ar(b)) - Math.abs(ar(a)); })
+    .forEach(function (si) {
+      var want = ar(si), best = 0, bd = Infinity;
+      take.forEach(function (p, k) { var d = Math.abs(Math.log(album.photos[p].w / album.photos[p].h) - want); if (d < bd) { bd = d; best = k; } });
+      setSlot(album, pi, si, take.splice(best, 1)[0]);
+    });
+}
+function pourPhotos(album, idxs, startPage, mix) {
+  var queue = mix ? shuffled(idxs) : byDate(album.photos, idxs), placed = 0, n = album.pages.length, st = startPage || 0;
   album.pages.map(function (_, k) { return (st + k) % n; }).forEach(function (pi) {
-    var pg = album.pages[pi];
     var empties = [];
-    pg.slots.forEach(function (s, si) { if (s.photo == null) empties.push(si); });
+    album.pages[pi].slots.forEach(function (s, si) { if (s.photo == null) empties.push(si); });
     if (!empties.length || !queue.length) return;
-    var take = queue.splice(0, empties.length), P = album.tpl.pages[pi];
-    empties.slice(0, take.length)
-      .sort(function (a, b) { return Math.abs(Math.log(P.ph[b][2] / P.ph[b][3])) - Math.abs(Math.log(P.ph[a][2] / P.ph[a][3])); })
-      .forEach(function (si) {
-        var want = Math.log(P.ph[si][2] / P.ph[si][3]), best = 0, bd = Infinity;
-        take.forEach(function (pi2, k) { var d = Math.abs(Math.log(album.photos[pi2].w / album.photos[pi2].h) - want); if (d < bd) { bd = d; best = k; } });
-        setSlot(album, pi, si, take.splice(best, 1)[0]);
-        placed++;
-      });
+    var take = queue.splice(0, empties.length);
+    placed += take.length;
+    placeOnPage(album, pi, empties, take);
   });
   return placed;
 }
@@ -619,6 +644,31 @@ function refill(album) {
     changed.push(e);
   });
   return changed;
+}
+/* Acak ulang foto yang sudah terpasang (8 Des 2026): bingkai yang terisi tetap terisi, yang kosong tetap kosong, hanya
+   fotonya berpindah halaman. Satu foto tidak dipasang dua kali di halaman yang sama bila bisa dihindari.
+   Mengembalikan isi lama untuk Undo. */
+function shuffleAlbum(album) {
+  var before = [], queue = [];
+  album.pages.forEach(function (pg) {
+    before.push(pg.slots.map(function (s) { return { photo: s.photo, fx: s.fx, fy: s.fy, z: s.z }; }));
+    pg.slots.forEach(function (s) { if (s.photo != null) queue.push(s.photo); });
+  });
+  queue = shuffled(queue);
+  album.pages.forEach(function (pg, pi) {
+    var spots = [];
+    pg.slots.forEach(function (s, si) { if (s.photo != null) { spots.push(si); s.photo = null; } });
+    var take = [];
+    while (take.length < spots.length && queue.length) {
+      var k = queue.findIndex(function (p) { return take.indexOf(p) < 0; });
+      take.push(queue.splice(k < 0 ? 0 : k, 1)[0]);
+    }
+    placeOnPage(album, pi, spots, take);
+  });
+  return before;
+}
+function restoreSlots(album, before) {
+  album.pages.forEach(function (pg, pi) { pg.slots.forEach(function (s, si) { var b = before[pi] && before[pi][si]; if (b) { s.photo = b.photo; s.fx = b.fx; s.fy = b.fy; s.z = b.z; } }); });
 }
 function totals(album) {
   var total = 0, filled = 0, blankText = 0;
