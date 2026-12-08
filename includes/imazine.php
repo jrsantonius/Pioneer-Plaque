@@ -23,7 +23,7 @@ foreach ([
     'IMAZINE_PRICE'            => 250000,            // harga bayar per album (Rp); harus sama dengan harga produk di Mayar. Harga launching sejak 27 Nov 2026
     'IMAZINE_PRICE_NORMAL'     => 350000,            // harga normal yang ditampilkan dicoret di web; 0 atau <= IMAZINE_PRICE = tanpa harga coret
     'IMAZINE_MAX_QTY'          => 20,
-    'IMAZINE_MIN_PHOTOS'       => 20,                // minimal foto per album (bisa diubah)
+    'IMAZINE_MIN_PHOTOS'       => 1,                 // minimal foto per album (bisa diubah). 8 Des 2026: 1 foto sudah boleh preview dan pesan; frame kosong diisi ulang dengan foto pembeli
     'IMAZINE_MAX_PHOTOS'       => 240,               // maksimal foto per album (bisa diubah)
     'IMAZINE_MAX_PHOTO_BYTES'  => 40 * 1024 * 1024,  // batas wajar satu file; tidak ada batas total per pesanan
     'IMAZINE_RATE_PER_HOUR'    => 60,                // pesanan baru per alamat IP per jam; 0 = tanpa batas

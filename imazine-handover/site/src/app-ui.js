@@ -1964,7 +1964,7 @@ function applyPay() {
   $('#h-mail').textContent = PAY ? 'We fill it into the payment form for you, so you only type it once.' : 'So we can send you updates about your album.';
   if (S.view === 'checkout' && S.album) drawCheckout();
 }
-var cfgLoaded = false, MIN_PHOTOS = 20, MAX_PHOTOS = 240, PAY_MIN = 120;   /* nilai asli dari server: /api/imazine/config */
+var cfgLoaded = false, MIN_PHOTOS = 1, MAX_PHOTOS = 240, PAY_MIN = 120;   /* nilai asli dari server: /api/imazine/config */
 /* Open PO per batch (meeting 28 Nov 2026, kuota 100 album): server menutup penjualan saat kuota habis atau ditutup tim.
    SALE_LEFT = sisa album di batch ini, membatasi jumlah album di checkout. Server tetap memeriksa ulang saat pesanan dibuat. */
 var SALE_OPEN = true, SALE_LEFT = 20;
