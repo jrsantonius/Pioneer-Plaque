@@ -417,6 +417,14 @@ function imzPrintPhoto(string $orderNo, array $photo): ?array {
     if (is_file($dst) && filemtime($dst) >= filemtime($src)) return [$dst, 'image/jpeg'];
     @set_time_limit(120);
     $tmp = $dst . '.tmp-' . bin2hex(random_bytes(3));
+    // Error fatal (memori habis, dsb.) tidak tertangkap try/catch dan log PHP hosting tidak tersimpan: catat sendiri.
+    register_shutdown_function(function () use ($orderNo, $photo, $tmp) {
+        $e = error_get_last();
+        if ($e && in_array($e['type'], [E_ERROR, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true)) {
+            @unlink($tmp);
+            imzLog('error.log', "foto cetak fatal $orderNo/{$photo['idx']}: {$e['message']} ({$e['file']}:{$e['line']})");
+        }
+    });
 
     if (class_exists('Imagick')) {
         try {
@@ -450,14 +458,8 @@ function imzPrintPhoto(string $orderNo, array $photo): ?array {
 
     $img = @$open($src);
     if (!$img) { imzLog('error.log', "foto cetak GD gagal membuka $orderNo/{$photo['idx']}"); return null; }
-    if ($photo['mime'] === 'image/jpeg') {
-        $or = imzJpegOrientation($src);
-        // putar dulu (sudut GD berlawanan arah jarum jam), lalu cerminkan. 6 = putar 90 searah jarum jam, dst.
-        [$deg, $flip] = [1 => [0, 0], 2 => [0, IMG_FLIP_HORIZONTAL], 3 => [180, 0], 4 => [0, IMG_FLIP_VERTICAL],
-                         5 => [270, IMG_FLIP_HORIZONTAL], 6 => [270, 0], 7 => [270, IMG_FLIP_VERTICAL], 8 => [90, 0]][$or];
-        if ($deg) { $r = imagerotate($img, $deg, 0); if ($r) { imagedestroy($img); $img = $r; } }
-        if ($flip) imageflip($img, $flip);
-    }
+    // Perkecil dulu, baru putar/cerminkan hasil kecilnya: memutar foto ukuran penuh membuat salinan kedua sebesar foto asli
+    // dan menghabiskan memori PHP (foto HP 48 MP dengan orientasi EXIF 6/8 gagal di batas 256 MB, 9 Des 2026).
     $w = imagesx($img); $hh = imagesy($img);
     $k = min(1, IMZ_PRINT_EDGE / max($w, $hh));
     $nw = max(1, (int) round($w * $k)); $nh = max(1, (int) round($hh * $k));
@@ -465,6 +467,14 @@ function imzPrintPhoto(string $orderNo, array $photo): ?array {
     imagefill($out, 0, 0, imagecolorallocate($out, 255, 255, 255));   // latar putih untuk PNG transparan
     imagecopyresampled($out, $img, 0, 0, 0, 0, $nw, $nh, $w, $hh);
     imagedestroy($img);
+    if ($photo['mime'] === 'image/jpeg') {
+        $or = imzJpegOrientation($src);
+        // putar dulu (sudut GD berlawanan arah jarum jam), lalu cerminkan. 6 = putar 90 searah jarum jam, dst.
+        [$deg, $flip] = [1 => [0, 0], 2 => [0, IMG_FLIP_HORIZONTAL], 3 => [180, 0], 4 => [0, IMG_FLIP_VERTICAL],
+                         5 => [270, IMG_FLIP_HORIZONTAL], 6 => [270, 0], 7 => [270, IMG_FLIP_VERTICAL], 8 => [90, 0]][$or] ?? [0, 0];
+        if ($deg) { $r = imagerotate($out, $deg, 0); if ($r) { imagedestroy($out); $out = $r; } }
+        if ($flip) imageflip($out, $flip);
+    }
     imageinterlace($out, true);
     $ok = imagejpeg($out, $tmp, IMZ_PRINT_QUALITY) && rename($tmp, $dst);
     imagedestroy($out);
