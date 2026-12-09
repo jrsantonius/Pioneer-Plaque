@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
+<head><meta charset="utf-8">
+    
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Innovators Studio - Designers. Makers. Storytellers.</title>
     <meta name="description" content="We turn ideas into impact. The Innovators Studio is a creative studio obsessed with turning crazy ideas into things people actually want.">
@@ -588,57 +588,70 @@
     </div>
 </section>
 
-<!-- ============ DEMORETO FREE BLUEPRINT ============ -->
+<!-- ============ IMAZINE: PENGANTAR + CTA ============ -->
 <?php
-$demoretoSecret = dirname(__DIR__) . '/storage/demoreto-secret.php';
-if (is_file($demoretoSecret)):
-    require_once $demoretoSecret;
-    $demoretoUrl = '/demoreto';
+require_once dirname(__DIR__) . '/includes/imazine.php';
+$imzPrice = (int) IMAZINE_PRICE;
+$imzWas   = (int) IMAZINE_PRICE_NORMAL;
+$imzShowPrice = IMAZINE_PAYMENT && $imzPrice > 0;
+$imzRp = function (int $n): string { return 'Rp' . number_format($n, 0, ',', '.'); };
+$imazineUrl = '/imazine?lang=id';
 ?>
-<section id="demoreto" class="py-20 lg:py-28 bg-white relative overflow-hidden" data-section="light">
+<section id="imazine" class="py-20 lg:py-28 bg-white relative overflow-hidden" data-section="light">
     <div class="max-w-7xl mx-auto px-6 lg:px-8">
-        <div class="relative grid lg:grid-cols-2 gap-10 lg:gap-16 items-center bg-[#f4f1ec] rounded-[2rem] p-8 sm:p-10 lg:p-14 border-l-[6px] border-[#d9452b] overflow-hidden">
-            <div class="absolute -bottom-40 -right-24 w-[420px] h-[420px] rounded-full bg-[#d9452b] opacity-10 blur-3xl pointer-events-none"></div>
+        <div class="relative grid lg:grid-cols-2 gap-12 lg:gap-16 items-center bg-neutral-950 rounded-[2rem] p-8 sm:p-10 lg:p-14 overflow-hidden">
+            <div class="absolute -top-32 -right-24 w-[460px] h-[460px] rounded-full bg-[#ffd43b] opacity-[0.14] blur-3xl pointer-events-none"></div>
             <div class="reveal relative space-y-6 order-2 lg:order-1">
-                <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold text-[#d9452b] tracking-wide bg-[#d9452b]/10 border border-[#d9452b]/30">
-                    <span class="w-1.5 h-1.5 bg-[#d9452b] rounded-full animate-pulse"></span>
-                    BARU &middot; BLUEPRINT GRATIS
+                <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold text-[#ffd43b] tracking-wide bg-[#ffd43b]/10 border border-[#ffd43b]/30">
+                    <span class="w-1.5 h-1.5 bg-[#ffd43b] rounded-full animate-pulse"></span>
+                    PRODUK BARU DARI TIS
                 </span>
-                <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-neutral-900 leading-[1.1]">
-                    Demoreto.
-                    <span class="text-[#d9452b]">Gabungan demokrasi dan meritokrasi.</span>
+                <img src="/public/images/imazine-logo-white.webp" alt="Imazine" width="312" height="68" class="h-10 sm:h-12 w-auto">
+                <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-[1.1]">
+                    Majalah yang dapat <span class="text-[#ffd43b]">kamu rancang sendiri.</span>
                 </h2>
-                <p class="text-lg text-neutral-600 leading-relaxed font-light max-w-md">
-                    Bagaimana kalau ada Ujian Nasional untuk menentukan kebijakan? Sebuah gagasan untuk merevolusi fungsi representasi suara rakyat Indonesia, kami bagikan gratis.
+                <p class="text-lg text-neutral-300 leading-relaxed font-light max-w-md">
+                    Pilih tema dan cover bergaya majalah, upload foto-fotomu, lalu atur layout-nya langsung di browser. Kami mencetaknya menjadi album A4 setebal 40 halaman dan mengirimkannya ke alamatmu.
                 </p>
-                <div class="flex gap-8 sm:gap-10">
+                <div class="flex flex-wrap gap-x-8 gap-y-5 sm:gap-x-10">
                     <div>
-                        <p class="font-display text-3xl font-bold text-neutral-900">10</p>
-                        <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-500 mt-1">Bab</p>
+                        <p class="font-display text-3xl font-bold text-white">A4</p>
+                        <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-400 mt-1">Ukuran album</p>
                     </div>
                     <div>
-                        <p class="font-display text-3xl font-bold text-neutral-900">17</p>
-                        <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-500 mt-1">Halaman</p>
+                        <p class="font-display text-3xl font-bold text-white">40</p>
+                        <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-400 mt-1">Halaman</p>
                     </div>
+                    <?php if ($imzShowPrice): ?>
                     <div>
-                        <p class="font-display text-3xl font-bold text-[#d9452b]">Rp0</p>
-                        <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-500 mt-1">Gratis</p>
+                        <p class="font-display text-3xl font-bold text-[#ffd43b]"><?= e($imzRp($imzPrice)) ?><?php if ($imzWas > $imzPrice): ?> <s class="text-base font-medium text-neutral-500 align-middle"><?= e($imzRp($imzWas)) ?></s><?php endif; ?></p>
+                        <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-400 mt-1"><?= $imzWas > $imzPrice ? 'Harga launching' : 'Per album' ?></p>
                     </div>
+                    <?php else: ?>
+                    <div>
+                        <p class="font-display text-3xl font-bold text-[#ffd43b]">10</p>
+                        <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-400 mt-1">Menit membuat</p>
+                    </div>
+                    <?php endif; ?>
                 </div>
-                <a href="<?= e($demoretoUrl) ?>" class="magnetic-btn group inline-flex items-center gap-2 px-8 py-4 bg-[#d9452b] text-white font-semibold rounded-full hover:bg-[#c23a22] transition-all hover:shadow-xl hover:shadow-[#d9452b]/25 active:scale-95">
-                    Baca Gratis Sekarang
-                    <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
-                </a>
+                <div class="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1">
+                    <a href="<?= e($imazineUrl) ?>" class="magnetic-btn group inline-flex items-center gap-2 px-8 py-4 bg-[#ffd43b] text-neutral-950 font-semibold rounded-full hover:bg-[#ffcd1a] transition-all hover:shadow-xl hover:shadow-[#ffd43b]/20 active:scale-95">
+                        Buat Imazine-mu
+                        <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+                    </a>
+                    <p class="text-sm text-neutral-400">Kamu dapat membuatnya dalam waktu kurang dari 10 menit.</p>
+                </div>
             </div>
-            <div class="reveal-right relative flex justify-center order-1 lg:order-2" style="perspective:1600px">
-                <a href="<?= e($demoretoUrl) ?>" class="group block w-[62%] sm:w-[52%] lg:w-[64%]" aria-label="Baca Demoreto">
-                    <img src="/public/images/demoreto-cover.webp" alt="Cover buku Demoreto" loading="lazy" class="w-full rounded-r-lg rounded-l-sm shadow-2xl shadow-neutral-900/30 [transform:rotateY(-16deg)_rotateX(4deg)] group-hover:[transform:rotateY(-4deg)] transition-transform duration-500">
+            <div class="reveal-right relative order-1 lg:order-2">
+                <a href="<?= e($imazineUrl) ?>" class="group relative block mx-auto w-full max-w-[460px] aspect-[5/4]" aria-label="Buat album Imazine">
+                    <img src="/public/imazine/img/bk-cv-2.webp" alt="Contoh cover Imazine: Bali Heartbreak Trip" width="640" height="906" loading="lazy" class="absolute left-0 top-[9%] w-[44%] rounded-md shadow-2xl shadow-black/50 -rotate-[9deg] group-hover:-rotate-[13deg] group-hover:-translate-x-2 transition-transform duration-500">
+                    <img src="/public/imazine/img/bk-cv-3-family.webp" alt="Contoh cover Imazine: Mom" width="644" height="906" loading="lazy" class="absolute right-0 top-[9%] w-[44%] rounded-md shadow-2xl shadow-black/50 rotate-[9deg] group-hover:rotate-[13deg] group-hover:translate-x-2 transition-transform duration-500">
+                    <img src="/public/imazine/img/bk-cv-1.webp" alt="Contoh cover Imazine: Tyara's Crazy 22nd" width="640" height="906" loading="lazy" class="absolute left-1/2 top-0 z-10 w-[52%] -translate-x-1/2 rounded-md shadow-2xl shadow-black/60 group-hover:-translate-y-2 transition-transform duration-500">
                 </a>
             </div>
         </div>
     </div>
 </section>
-<?php endif; ?>
 
 <!-- ============ ABOUT ============ -->
 <section id="about" class="py-28 lg:py-36 bg-white relative" data-section="light">
@@ -882,19 +895,23 @@ if (is_file($demoretoSecret)):
     </script>
 </section>
 
-<!-- ============ EBOOK LAINNYA: CREATIVE BUSINESS + NEO SABANG ============ -->
+<!-- ============ EBOOK: CREATIVE BUSINESS + NEO SABANG + DEMORETO ============ -->
+<?php
+$demoretoSecret = dirname(__DIR__) . '/storage/demoreto-secret.php';
+$demoretoOn = is_file($demoretoSecret);
+?>
 <section id="ebooks" class="py-20 lg:py-28 bg-neutral-50 relative overflow-hidden" data-section="light">
     <div class="max-w-7xl mx-auto px-6 lg:px-8">
-        <div class="reveal max-w-2xl mb-10 lg:mb-14">
+        <div class="reveal max-w-3xl mb-10 lg:mb-14">
             <span class="pill inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold text-purple-700 tracking-wide">
                 <span class="w-1.5 h-1.5 bg-purple-500 rounded-full animate-pulse"></span>
-                EBOOK LAINNYA
+                EBOOK DARI TIS
             </span>
             <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-neutral-900 leading-[1.1] mt-5">
-                Masih ada ebook lain <span class="gradient-text">yang seru dibaca.</span>
+                Gagasan kami, <span class="gradient-text">siap kamu baca.</span>
             </h2>
         </div>
-        <div class="grid md:grid-cols-2 gap-6 lg:gap-8">
+        <div class="grid md:grid-cols-2 <?= $demoretoOn ? 'lg:grid-cols-3' : '' ?> gap-6 lg:gap-8">
             <a id="creative-business" href="/creativebusiness" class="reveal group flex flex-col bg-[#1c1511] rounded-[2rem] overflow-hidden shadow-xl shadow-neutral-900/10 hover:-translate-y-1 transition-transform duration-300">
                 <div class="aspect-[16/10] overflow-hidden bg-black">
                     <img src="/public/images/creativebusiness-cover.jpg" alt="The Creative Businesses Blueprint cover" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
@@ -921,6 +938,25 @@ if (is_file($demoretoSecret)):
                     </span>
                 </div>
             </a>
+            <?php if ($demoretoOn): ?>
+            <a id="demoreto" href="/demoreto" class="reveal group flex flex-col bg-[#f4f1ec] rounded-[2rem] overflow-hidden shadow-xl shadow-neutral-900/5 border-l-[6px] border-[#d9452b] hover:-translate-y-1 transition-transform duration-300">
+                <div class="relative aspect-[16/10] overflow-hidden flex items-center justify-center" style="perspective:1600px">
+                    <div class="absolute -bottom-24 -right-16 w-72 h-72 rounded-full bg-[#d9452b] opacity-10 blur-3xl pointer-events-none"></div>
+                    <img src="/public/images/demoreto-cover.webp" alt="Cover buku Demoreto" loading="lazy" class="relative h-[82%] w-auto rounded-r-md rounded-l-sm shadow-2xl shadow-neutral-900/30 [transform:rotateY(-16deg)_rotateX(4deg)] group-hover:[transform:rotateY(-4deg)] transition-transform duration-500">
+                </div>
+                <div class="flex-1 flex flex-col p-7 sm:p-9 space-y-4">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h3 class="font-display text-2xl sm:text-3xl font-bold text-neutral-900">Demoreto</h3>
+                        <span class="px-3 py-1 rounded-full text-[10px] font-semibold tracking-[0.15em] text-[#d9452b] bg-[#d9452b]/10 border border-[#d9452b]/30">GRATIS</span>
+                    </div>
+                    <p class="text-neutral-600 leading-relaxed font-light">Gabungan demokrasi dan meritokrasi. Bagaimana kalau ada Ujian Nasional untuk menentukan kebijakan? Blueprint 10 bab yang kami bagikan gratis.</p>
+                    <span class="mt-auto pt-2 inline-flex items-center gap-2 font-semibold text-[#d9452b]">
+                        Baca gratis
+                        <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+                    </span>
+                </div>
+            </a>
+            <?php endif; ?>
         </div>
     </div>
 </section>
