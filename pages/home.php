@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8">
-    
+<head>
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Innovators Studio - Designers. Makers. Storytellers.</title>
     <meta name="description" content="We turn ideas into impact. The Innovators Studio is a creative studio obsessed with turning crazy ideas into things people actually want.">

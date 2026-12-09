@@ -285,6 +285,7 @@ function imzWebhook(string $token): void {
     $amount = (int) ($d['amount'] ?? 0);
     // amount = total yang dibayar (album + ongkir + biaya); paymentLinkAmount = harga produk x jumlah, itu yang dibandingkan dengan pesanan.
     $albumPaid = isset($d['paymentLinkAmount']) && is_numeric($d['paymentLinkAmount']) ? (int) $d['paymentLinkAmount'] : $amount;
+    $mayarQty = imzMayarQty($d);   // album yang dibayar di Mayar (link kita mengunci quantity; angka lain berarti link diubah)
     $key = (string) ($d['id'] ?? '') !== '' ? (string) $d['id'] : 'raw-' . sha1($raw);
     $ins = imzDb()->prepare("INSERT OR IGNORE INTO imazine_payments (payment_key, product_id, customer_name, customer_email, customer_mobile, amount, raw, status) VALUES (?,?,?,?,?,?,?, 'perlu_cek')");
     $ins->execute([$key, $productId, (string) ($d['customerName'] ?? ''), (string) ($d['customerEmail'] ?? ''), (string) ($d['customerMobile'] ?? ''), $amount, $raw]);
@@ -299,6 +300,15 @@ function imzWebhook(string $token): void {
     } elseif ($o && $albumPaid < (int) $o['total']) {
         // Harga album yang dibayar kurang dari pesanan (harga produk Mayar beda, atau jumlah album beda). Jangan lunaskan otomatis.
         $note = 'Harga album yang dibayar di Mayar ' . imzRupiah($albumPaid) . ($albumPaid !== $amount ? ' (total ' . imzRupiah($amount) . ' termasuk ongkir dan biaya)' : '') . ' kurang dari harga album ' . imzRupiah((int) $o['total']) . ' untuk ' . $o['order_no'];
+    } elseif ($o && ($albumPaid > (int) $o['total'] || ($mayarQty > 0 && $mayarQty !== (int) $o['qty']))) {
+        // Bayar LEBIH (9 Des 2026, permintaan user): jumlah album atau harga di Mayar melebihi pesanan, biasanya karena link Mayar
+        // diubah. Pesanan tetap dilunasi (pembeli sudah membayar cukup, fotonya aman), tapi pembayaran masuk antrean "perlu dicek"
+        // dan tim mendapat email, supaya selisihnya dikembalikan atau ditanyakan ke pembeli.
+        imzAdoptPayer($o['order_no'], $d['customerName'] ?? '', $d['customerMobile'] ?? '');
+        imzMarkPaid($o['order_no'], $amount, $method);
+        $note = 'BAYAR LEBIH: ' . $o['order_no'] . ' sudah dilunasi otomatis, tapi di Mayar dibayar ' . ($mayarQty > 0 ? $mayarQty . ' album, ' : '')
+            . 'harga album ' . imzRupiah($albumPaid) . ' untuk pesanan ' . (int) $o['qty'] . ' album (' . imzRupiah((int) $o['total']) . ').'
+            . ' Cetak sesuai pesanan, lalu kembalikan selisihnya atau hubungi pembeli.';
     } elseif ($o) {
         imzAdoptPayer($o['order_no'], $d['customerName'] ?? '', $d['customerMobile'] ?? '');   // sebelum notifikasi dikirim
         imzMarkPaid($o['order_no'], $amount, $method);

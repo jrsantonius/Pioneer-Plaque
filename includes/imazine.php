@@ -22,7 +22,7 @@ unset($__imzSecret);
 foreach ([
     'IMAZINE_PRICE'            => 250000,            // harga bayar per album (Rp); harus sama dengan harga produk di Mayar. Harga launching sejak 27 Nov 2026
     'IMAZINE_PRICE_NORMAL'     => 350000,            // harga normal yang ditampilkan dicoret di web; 0 atau <= IMAZINE_PRICE = tanpa harga coret
-    'IMAZINE_MAX_QTY'          => 20,
+    'IMAZINE_MAX_QTY'          => 1,                 // album per pesanan. 9 Des 2026 (permintaan user): dikunci 1; link Mayar ikut quantity=1
     'IMAZINE_MIN_PHOTOS'       => 1,                 // minimal foto per album (bisa diubah). 8 Des 2026: 1 foto sudah boleh preview dan pesan; frame kosong diisi ulang dengan foto pembeli
     'IMAZINE_MAX_PHOTOS'       => 240,               // maksimal foto per album (bisa diubah)
     'IMAZINE_MAX_PHOTO_BYTES'  => 40 * 1024 * 1024,  // batas wajar satu file; tidak ada batas total per pesanan
@@ -222,7 +222,9 @@ function imzNewOrderNo(): string {
 function imzPurgeStale(): int {
     $db = imzDb();
     $span = ((int) IMAZINE_PAY_MINUTES + (int) IMAZINE_PAY_GRACE_MIN) * 60;
-    $st = $db->prepare("SELECT order_no FROM imazine_orders WHERE (status = 'draf' AND COALESCE(created_ts, 0) < CAST(? AS INTEGER)) OR (status = 'menunggu_bayar' AND COALESCE(pay_deadline, 0) < CAST(? AS INTEGER))");
+    // Pesanan yang pembayarannya masih di antrean "perlu dicek" tidak dihapus: tim masih bisa melunasinya, dan fotonya dibutuhkan.
+    $st = $db->prepare("SELECT order_no FROM imazine_orders WHERE ((status = 'draf' AND COALESCE(created_ts, 0) < CAST(? AS INTEGER)) OR (status = 'menunggu_bayar' AND COALESCE(pay_deadline, 0) < CAST(? AS INTEGER)))
+        AND order_no NOT IN (SELECT order_no FROM imazine_payments WHERE status = 'perlu_cek' AND order_no IS NOT NULL)");
     // CAST wajib: PDO mengikat angka sebagai teks, dan SQLite menganggap angka selalu lebih kecil dari teks.
     $st->execute([time() - $span, time() - (int) IMAZINE_PAY_GRACE_MIN * 60]);
     $gone = 0;
@@ -555,7 +557,7 @@ function imzMatchPayment(array $payload, array $d): array {
             if (strtolower(trim($o['email'])) === $email) return [$o, 'sudah_lunas', 'Pesanan ' . $o['order_no'] . ' sudah lunas sebelumnya', true, $o['order_no']];
         }
     }
-    return [null, null, 'Tidak ada pesanan menunggu bayar dengan email "' . $email . '". Mungkin pesanan sudah dihapus (lewat ' . (int) IMAZINE_PAY_MINUTES . ' menit), atau pembeli memakai email berbeda di Mayar. Hubungi pembeli.', true, null];
+    return [null, null, 'Tidak ada pesanan menunggu bayar dengan email "' . $email . '" dan tidak ada nomor IMZ di pembayaran. Kemungkinan dibeli langsung dari halaman produk Mayar tanpa membuat album di Imazine (kembalikan dananya atau minta pembeli membuat album), pesanan sudah dihapus (lewat ' . (int) IMAZINE_PAY_MINUTES . ' menit), atau pembeli memakai email berbeda. Hubungi pembeli.', true, null];
 }
 
 /**
@@ -580,6 +582,13 @@ function imzShipFromRaw(?string $raw): ?array {
         'insurance' => (int) ($v['insurancePrice'] ?? 0),
         'qty' => $qty,
     ];
+}
+
+/** Jumlah album yang dibayar di Mayar: jumlah qty di orderVariant (produk fisik), kalau tidak ada qty pembayaran. 0 = tidak diketahui. */
+function imzMayarQty(array $d): int {
+    $q = 0;
+    foreach (is_array($d['orderVariant'] ?? null) ? $d['orderVariant'] : [] as $v) $q += is_array($v) ? (int) ($v['qty'] ?? 0) : 0;
+    return $q > 0 ? $q : max(0, (int) ($d['qty'] ?? 0));
 }
 
 /** Alamat kirim sebuah pesanan: dari pembayaran yang cocok, kalau belum ada dari pembayaran yang masih perlu dicek. */

@@ -489,7 +489,7 @@ if (preg_match('#^/imazine/admin/pesanan/(IMZ-[A-Z0-9]{6})(?:/(data\.json|foto\.
       <?php if (is_array($json['kol'] ?? null)): ?><dt>KOL</dt><dd><strong><?= e((string) $json['kol']['label']) ?></strong> &middot; album gratis lewat <a href="/imazine/admin/kol">link KOL</a>, tidak memakai kuota Open PO</dd><?php endif; ?>
       <dt>Catatan</dt><dd><?= $o['note'] !== '' && $o['note'] !== null ? nl2br(e($o['note'])) : '<span class="muted">-</span>' ?></dd>
       <dt>Sampul / gaya</dt><dd><?= e((string) $o['cover_name']) ?> &middot; <?= e((string) ($json['template'] ?? '-')) ?></dd>
-      <dt>Jumlah</dt><dd><?= (int) $o['qty'] ?> album &times; <?= e(imzRupiah((int) $o['unit_price'])) ?> = <strong><?= e(imzRupiah((int) $o['total'])) ?></strong> <span class="muted">(belum termasuk ongkir JNE)</span></dd>
+      <dt>Jumlah</dt><dd><?= (int) $o['qty'] ?> album &times; <?= e(imzRupiah((int) $o['unit_price'])) ?> = <strong><?= e(imzRupiah((int) $o['total'])) ?></strong> <span class="muted">(belum termasuk ongkir JNE)</span><?php if ($ship && $ship['qty'] > 0 && $ship['qty'] !== (int) $o['qty']): ?><br><strong style="color:#b91c1c">Di Mayar dibayar <?= (int) $ship['qty'] ?> album.</strong> <span class="muted">Jumlahnya beda dengan pesanan: cetak sesuai pesanan, lalu cek pembayarannya.</span><?php endif; ?></dd>
       <dt>Dibuat</dt><dd><?= e($o['created_at']) ?></dd>
       <dt>Dibayar</dt><dd><?= $o['paid_method'] === 'kol' ? 'Gratis (KOL), terkirim ' . e((string) $o['paid_at']) : ($o['paid_at'] ? e($o['paid_at']) . ' (' . e(imzRupiah((int) $o['paid_amount'])) . ' termasuk ongkir, cocok via ' . e((string) $o['paid_method']) . ')' : '<span class="muted">belum</span>') ?></dd>
     </dl></div>
@@ -614,9 +614,13 @@ if ($need): ?>
       <p style="margin:0 0 10px;font-size:14px">Dugaan pesanan: <a href="/imazine/admin/pesanan/<?= e($sg['order_no']) ?>"><?= e($sg['order_no']) ?></a> &middot; <strong><?= e($sg['email']) ?></strong> &middot; sampul <?= e((string) $sg['cover_name']) ?> &middot; <?= (int) $sg['photo_count'] ?> foto &middot; dibuat <?= e($sg['created_at']) ?> &middot; <?= e(imzRupiah((int) $sg['total'])) ?></p>
     <?php endif; ?>
     <form class="acts match-form" method="post" action="/imazine/admin/pembayaran/<?= (int) $pay['id'] ?>" style="margin:0">
+      <?php if ($sg && $sg['status'] === 'lunas'): /* pesanan sudah lunas (mis. bayar lebih): cukup ditandai sudah dicek */ ?>
+      <button class="btn" type="submit" name="aksi" value="abaikan">Sudah dicek</button>
+      <?php else: ?>
       <input name="order_no" placeholder="IMZ-XXXXXX" value="<?= e((string) $pay['order_no']) ?>" maxlength="10" autocapitalize="characters" aria-label="Nomor pesanan">
       <button class="btn" type="submit">Cocokkan ke pesanan</button>
       <button class="btn ghost" type="submit" name="aksi" value="abaikan">Abaikan</button>
+      <?php endif; ?>
     </form>
   </div>
 <?php endforeach; endif; ?>

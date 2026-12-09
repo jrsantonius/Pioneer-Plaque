@@ -1964,11 +1964,11 @@ function applyPay() {
   $('#h-mail').textContent = PAY ? 'We fill it into the payment form for you, so you only type it once.' : 'So we can send you updates about your album.';
   if (S.view === 'checkout' && S.album) drawCheckout();
 }
-var cfgLoaded = false, MIN_PHOTOS = 1, MAX_PHOTOS = 240, PAY_MIN = 120;   /* nilai asli dari server: /api/imazine/config */
+var cfgLoaded = false, MIN_PHOTOS = 1, MAX_PHOTOS = 240, PAY_MIN = 120, MAX_QTY = 1;   /* nilai asli dari server: /api/imazine/config. MAX_QTY = album per pesanan, dikunci 1 sejak 9 Des 2026 */
 /* Open PO per batch (meeting 28 Nov 2026, kuota 100 album): server menutup penjualan saat kuota habis atau ditutup tim.
    SALE_LEFT = sisa album di batch ini, membatasi jumlah album di checkout. Server tetap memeriksa ulang saat pesanan dibuat. */
 var SALE_OPEN = true, SALE_LEFT = 20;
-function qtyMax() { return KOL ? 1 : Math.max(1, Math.min(20, SALE_LEFT)); }   /* satu pesanan KOL = satu album */
+function qtyMax() { return KOL ? 1 : Math.max(1, Math.min(MAX_QTY, SALE_LEFT)); }   /* satu pesanan KOL = satu album */
 function applySale(open, left) {
   SALE_OPEN = open; if (typeof left === 'number') SALE_LEFT = left;
   document.documentElement.classList.toggle('sold-out', !open);
@@ -1999,6 +1999,7 @@ function loadConfig() {
     drawPrices();
     if (!KOL && typeof c.payment === 'boolean' && c.payment !== PAY) { PAY = c.payment; applyPay(); }
     if (c.samples === true) { ALLOW_SAMPLE = true; if (S.view === 'studio' && S.album) drawProgress(); drawCoverPick(); }
+    if (c.maxQty > 0) MAX_QTY = c.maxQty;
     if (c.minPhotos > 0) MIN_PHOTOS = c.minPhotos;
     if (c.maxPhotos >= MIN_PHOTOS) MAX_PHOTOS = c.maxPhotos;
     if (c.payMinutes > 0) { PAY_MIN = c.payMinutes; var pm = $('#pay-min'); if (pm) pm.textContent = payMinText(); }
@@ -2015,6 +2016,7 @@ function drawCheckout() {
   $('#co-spec-b').textContent = _t('A4 · 20 sheets, 40 pages · Art Carton 190 gsm · Soft cover · Binding · {n} photos', { n: t.filled });
   if (S.qty > qtyMax()) { S.qty = qtyMax(); subState = null; total = PRICE * S.qty; }
   $('#qty-n').textContent = S.qty; $('#qty-dn').disabled = S.qty <= 1; $('#qty-up').disabled = S.qty >= qtyMax();
+  $('#qty-dn').parentNode.hidden = qtyMax() <= 1 && S.qty <= 1;   /* satu album per pesanan: tombol jumlah tidak perlu tampil */
   var st = $('#sum-total'); st.textContent = '';
   if (PRICE_NORMAL > PRICE) { var was = document.createElement('s'); was.className = 'sum-was'; was.textContent = rupiah(PRICE_NORMAL * S.qty); st.appendChild(was); st.appendChild(document.createTextNode(' ')); }
   st.appendChild(document.createTextNode(rupiah(total)));
@@ -2024,7 +2026,7 @@ function drawCheckout() {
 }
 /* Mengubah isian setelah percobaan gagal berarti pesanan di server sudah tidak sesuai: mulai pesanan baru. */
 $('#co-form').addEventListener('input', function () { subState = null; });
-$('#qty-dn').addEventListener('click', function () { S.qty = clamp(S.qty - 1, 1, 20); subState = null; drawCheckout(); });
+$('#qty-dn').addEventListener('click', function () { S.qty = clamp(S.qty - 1, 1, MAX_QTY); subState = null; drawCheckout(); });
 $('#qty-up').addEventListener('click', function () { S.qty = clamp(S.qty + 1, 1, qtyMax()); subState = null; drawCheckout(); });
 $('#co-back').addEventListener('click', function () { subState = null; go('preview', 'pv-h'); });
 var RULES = {
