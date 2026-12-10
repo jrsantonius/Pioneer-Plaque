@@ -34,6 +34,7 @@ function buildAlbum(order) {
       slots: P.ph.map(function (g, k) {
         var s = (pg.slots || [])[k] || {};
         var ok = s.photo != null && photos[s.photo];
+        if (s.off) return { photo: null, fx: 0.5, fy: 0.5, z: 1, off: 1 };   /* bingkai template yang dihapus pembeli: tidak dicetak */
         return { photo: ok ? s.photo : null, fx: s.focusX != null ? +s.focusX : 0.5, fy: s.focusY != null ? +s.focusY : 0.5, z: s.zoom ? +s.zoom : 1, g: Array.isArray(s.box) && s.box.length === 4 ? s.box.map(Number) : undefined };
       }),
       tx: asObj(pg.texts), pa: asObj(pg.paragraphs), cp: cp, mv: asObj(pg.moves), z: asObj(pg.layers), fmt: asObj(pg.styles)
@@ -80,7 +81,7 @@ function render(order, album) {
     var P = album.tpl.pages[pi];
     var pg = renderPage(album, pi, 'view');
     /* tandai tiap gambar dengan nomor fotonya; urutan .slot = urutan layer angka di template */
-    var ks = P.ly.filter(function (l) { return typeof l === 'number'; });
+    var ks = P.ly.filter(function (l) { return typeof l === 'number' && !(st.slots[l] && st.slots[l].off); });   /* bingkai yang dihapus tidak digambar */
     Array.prototype.forEach.call(pg.querySelectorAll('.slot'), function (slot, j) {
       var im = slot.querySelector('img'), s = st.slots[ks[j]];
       if (im && s && s.photo != null) { im.dataset.ph = s.photo; im.decoding = 'sync'; }

@@ -8,6 +8,8 @@
     <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M5 17l4.5-4 3.5 3 2.5-2 3.5 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.500 6.500l4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.400-5.700M4 4v4.500h4.500" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10.5a5.500 5.500 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H9.500a5.500 5.500 0 0 0 0 11H13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-front" viewBox="0 0 24 24"><path d="M9 9h11v11H9z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 15V4h11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M4 4h11v11H4z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 20h11V9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -192,6 +194,10 @@
       <p class="st-name" id="st-name"></p>
       <p class="st-meta" id="st-meta"></p>
     </div>
+    <div class="undo-g st-undo" role="group" aria-label="Undo and redo">
+      <button class="btn btn-icon btn-icon-s" type="button" id="st-undo" data-undo="pages" data-d="-1" aria-label="Undo" title="Undo" disabled><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
+      <button class="btn btn-icon btn-icon-s" type="button" id="st-redo" data-undo="pages" data-d="1" aria-label="Redo" title="Redo" disabled><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg></button>
+    </div>
     <div class="st-prog" id="st-prog" role="status" aria-live="polite">
       <span class="st-prog-t"><span class="num" id="st-filled">0</span><span class="num">/</span><span class="num" id="st-total">0</span> <span class="hide-s">photos placed</span><span class="show-s">photos</span></span>
       <span class="st-prog-bar"><i id="st-prog-fill"></i></span>
@@ -229,14 +235,14 @@
       <output class="num ph-zv" id="zoom-o">100%</output>
       <button class="btn btn-icon btn-icon-s" type="button" id="ph-zin" aria-label="Zoom in"><svg class="ic"><use href="#i-plus"/></svg></button>
       <span class="ph-sep" aria-hidden="true"></span>
-      <button class="btn btn-sm btn-quiet" type="button" id="lay-front" aria-label="Bring to front"><svg class="ic"><use href="#i-front"/></svg><span>To front</span></button>
-      <button class="btn btn-sm btn-quiet" type="button" id="lay-back" aria-label="Send to back"><svg class="ic"><use href="#i-back"/></svg><span>To back</span></button>
+      <button class="btn btn-sm btn-quiet" type="button" id="lay-front" aria-label="Bring to front" title="Bring to front"><svg class="ic"><use href="#i-front"/></svg><span>To front</span></button>
+      <button class="btn btn-sm btn-quiet" type="button" id="lay-back" aria-label="Send to back" title="Send to back"><svg class="ic"><use href="#i-back"/></svg><span>To back</span></button>
       <span class="ph-sep" aria-hidden="true"></span>
-      <button class="btn btn-sm btn-quiet" type="button" id="slot-crop" aria-label="Adjust photo" aria-pressed="false"><svg class="ic"><use href="#i-crop"/></svg><span>Adjust photo</span></button>
-      <button class="btn btn-sm btn-quiet" type="button" id="slot-swap" aria-label="Swap"><svg class="ic"><use href="#i-swap"/></svg><span>Swap</span></button>
-      <button class="btn btn-sm btn-quiet" type="button" id="slot-size" aria-label="Original size" hidden><svg class="ic"><use href="#i-reset"/></svg><span>Original size</span></button>
-      <button class="btn btn-sm btn-quiet" type="button" id="slot-clear" aria-label="Remove"><svg class="ic"><use href="#i-trash"/></svg><span>Remove</span></button>
-      <button class="btn btn-sm btn-quiet" type="button" id="slot-del" aria-label="Delete frame" hidden><svg class="ic"><use href="#i-x"/></svg><span>Delete frame</span></button>
+      <button class="btn btn-sm btn-quiet" type="button" id="slot-crop" aria-label="Adjust photo" title="Adjust photo" aria-pressed="false"><svg class="ic"><use href="#i-crop"/></svg><span>Adjust photo</span></button>
+      <button class="btn btn-sm btn-quiet" type="button" id="slot-swap" aria-label="Swap" title="Swap"><svg class="ic"><use href="#i-swap"/></svg><span>Swap</span></button>
+      <button class="btn btn-sm btn-quiet" type="button" id="slot-size" aria-label="Original size" title="Original size" hidden><svg class="ic"><use href="#i-reset"/></svg><span>Original size</span></button>
+      <button class="btn btn-sm btn-quiet" type="button" id="slot-clear" aria-label="Remove photo" title="Remove photo"><svg class="ic"><use href="#i-trash"/></svg><span>Remove photo</span></button>
+      <button class="btn btn-sm btn-quiet" type="button" id="slot-del" aria-label="Delete frame" title="Delete frame"><svg class="ic"><use href="#i-x"/></svg><span>Delete frame</span></button>
     </div>
     <div class="pager">
       <button class="btn btn-icon" type="button" id="pg-prev" aria-label="Previous page"><svg class="ic"><use href="#i-left"/></svg></button>

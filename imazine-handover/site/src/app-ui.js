@@ -356,7 +356,7 @@ function magEditor(cat) {
   zOut.type = zIn.type = 'button'; zOut.appendChild(icon('minus')); zIn.appendChild(icon('plus')); zOut.setAttribute('aria-label', 'Zoom out'); zIn.setAttribute('aria-label', 'Zoom in');
   zm.appendChild(zOut); zm.appendChild(zVal); zm.appendChild(zIn);
   var fitBtn = h('button', 'btn btn-sm btn-line', 'Automatic position'); fitBtn.type = 'button';
-  bar.appendChild(pick); bar.appendChild(zm); bar.appendChild(fitBtn); el.appendChild(bar);
+  bar.appendChild(pick); bar.appendChild(zm); bar.appendChild(fitBtn); bar.appendChild(undoButtons('mag-undo', 'mag')); el.appendChild(bar);
   var inp = h('input'); inp.type = 'file'; inp.accept = 'image/*,.heic,.heif'; inp.hidden = true; inp.setAttribute('aria-label', 'Photo for the magazine cover'); el.appendChild(inp);
   var how = howTo([['photo', 'Drag the photo to move it.'], ['zoom', coarse.matches ? 'Pinch with two fingers, or press − and +, to zoom the photo in or out.' : 'Use Ctrl + scroll, or press − and +, to zoom the photo in or out.'], ['move', 'Drag any text to move it left, right, up, or down.'], ['text', coarse.matches ? 'Tap a text to change what it says.' : 'Click a text to change what it says.']]);
   var howMast = h('li', null, 'Tap the big title to put it behind or in front of the person.'); how.appendChild(howMast);
@@ -640,6 +640,9 @@ function magEditor(cat) {
     finally { pick.disabled = false; }
   });
   sync();
+  /* Urungkan/Ulangi berlapis (undo.js): sesudah keadaan sampul dipulihkan, gambar ulang tanpa kotak teks yang terbuka */
+  magEdNow = { el: el, busy: function () { return pick.disabled; }, refresh: function () { sel = null; moving = null; pop.hidden = true; sync(); } };
+  if (magUndo) magUndo.sync();   /* undo.js dimuat sesudah berkas ini */
   return { el: el, sync: sync };
 }
 /* The cover step, first step of the flow: the chosen cover large on top, then one shelf per theme
@@ -902,7 +905,7 @@ function drawStudio() {
 function drawProgress() {
   var t = totals(S.album);
   $('#st-filled').textContent = t.filled; $('#st-total').textContent = t.total;
-  $('#st-prog-fill').style.width = (t.filled / t.total * 100) + '%';
+  $('#st-prog-fill').style.width = (t.total ? t.filled / t.total * 100 : 100) + '%';
   $('#st-prog').classList.toggle('is-full', !t.empty);
   var note = $('#st-note');
   note.hidden = !t.empty;
@@ -912,7 +915,7 @@ function drawProgress() {
     setTimeout(function () { if (S.view === 'studio') toast('All photo frames are filled. Your album is ready to preview.', { label: 'See preview', fn: function () { $('#st-preview').click(); } }); }, 0);   /* sesudah pesan "foto ditambahkan" */
   S.lastEmpty = t.empty;
 }
-function emptyOnPage(p) { return S.album.pages[p].slots.filter(function (s) { return s.photo == null; }).length; }
+function emptyOnPage(p) { return S.album.pages[p].slots.filter(function (s) { return s.photo == null && !s.off; }).length; }
 function drawPages() {
   var nav = $('#st-pages'); nav.textContent = '';
   viewList().forEach(function (v) {
@@ -1041,7 +1044,7 @@ function placePhoto(p, si, photoIdx, advance) {
   S.dirty = true; S.armed = null;
   if (advance) {                                   /* jump to the next empty slot in view, to fill several in a row */
     var nxt = null;
-    viewPages(S.page).forEach(function (q) { if (q != null && !nxt) S.album.pages[q].slots.forEach(function (s, k) { if (!nxt && s.photo == null) nxt = { t: 'slot', p: q, i: k }; }); });
+    viewPages(S.page).forEach(function (q) { if (q != null && !nxt) S.album.pages[q].slots.forEach(function (s, k) { if (!nxt && s.photo == null && !s.off) nxt = { t: 'slot', p: q, i: k }; }); });
     S.sel = nxt || { t: 'slot', p: p, i: si };
   }
   viewPages(S.page).forEach(function (q) { if (q != null) redrawPage(q); });
@@ -1076,16 +1079,20 @@ function drawSlotTool() {
 }
 /* Bilah alat foto yang mengambang di atas bingkai terpilih, langsung di halaman (24 Nov 2026, ganti slider zoom di panel). */
 function drawPhBar() {
-  var bar = $('#ph-bar'), s = selSlot(), added = !!s && isAddedSlot(S.sel.p, S.sel.i), fr = s && (s.photo != null || added) ? $('#spread .sel-frame') : null;
+  var bar = $('#ph-bar'), s = selSlot(), fr = s ? $('#spread .sel-frame') : null;   /* juga bingkai kosong: tombol Hapus frame (10 Des 2026) */
   if (!fr || pan && panned) { bar.hidden = true; return; }
   bar.hidden = false;
   bar.classList.toggle('is-empty', s.photo == null);
-  $('#slot-del').hidden = !added;
+  /* bilah tidak muat di area halaman (laptop kecil, tablet): label tombol sekunder disembunyikan dulu, lalu label semua tombol */
+  var room = $('#st-stage').clientWidth - 8;
+  bar.classList.remove('is-compact', 'is-icons');
+  if (bar.scrollWidth > room) bar.classList.add('is-compact');   /* scrollWidth: lebar isinya, juga saat bilah terpotong di tepi */
+  if (bar.scrollWidth > room) bar.classList.add('is-icons');
   $('#zoom-o').textContent = Math.round(s.z * 100) + '%';
   $('#ph-zout').disabled = s.z <= 1.001; $('#ph-zin').disabled = s.z >= 2.999;
   $('#slot-size').hidden = !s.g;
   var cb = $('#slot-crop'), on = isCrop(S.sel.p, S.sel.i); cb.setAttribute('aria-pressed', on ? 'true' : 'false');
-  $('span', cb).textContent = on ? 'Done adjusting' : 'Adjust photo'; cb.setAttribute('aria-label', on ? 'Done adjusting' : 'Adjust photo');
+  $('span', cb).textContent = on ? 'Done adjusting' : 'Adjust photo'; cb.setAttribute('aria-label', on ? 'Done adjusting' : 'Adjust photo'); cb.title = on ? 'Done adjusting' : 'Adjust photo';
   var st = $('#st-stage').getBoundingClientRect(), r = fr.getBoundingClientRect(), bw = bar.offsetWidth, bh = bar.offsetHeight;
   var top = r.top - st.top - bh - 10;
   if (top < 4) top = r.bottom - st.top + 10;
@@ -1117,7 +1124,7 @@ $('#slot-clear').addEventListener('click', function () {
   var p = S.sel.p, i = S.sel.i, prev = Object.assign({}, S.album.pages[p].slots[i]);
   setSlot(S.album, p, i, null); S.dirty = true;
   redrawPage(p); refreshNavFor(p); drawProgress(); drawTray(); drawSlotTool();
-  toast('Frame cleared.', { label: 'Undo', fn: function () { Object.assign(S.album.pages[p].slots[i], prev); redrawPage(p); refreshNavFor(p); drawProgress(); drawTray(); drawSlotTool(); } });
+  toast('Photo removed from the frame. It’s still in your photo shelf.', { label: 'Undo', fn: function () { Object.assign(S.album.pages[p].slots[i], prev); redrawPage(p); refreshNavFor(p); drawProgress(); drawTray(); drawSlotTool(); } });
 });
 $('#slot-swap').addEventListener('click', function () { if (!S.sel) return; S.swap = { p: S.sel.p, i: S.sel.i }; S.armed = null; drawHint(); });
 function setCaption(p, ci, val) { S.album.pages[p].cp[ci] = val; S.dirty = true; redrawTexts(p); }
@@ -1150,14 +1157,16 @@ function drawTextFields() {
   var any = false;
   viewPages(S.page).forEach(function (p) {
     if (p == null) return;
-    var P = S.album.tpl.pages[p], st = S.album.pages[p], items = [], minor = [];
+    var P = S.album.tpl.pages[p], st = S.album.pages[p], items = [], minor = [], hid = offHide(P, st);
     P.tx.forEach(function (t, i) {
+      if (hid && hid.tx[i]) return;   /* label nomor milik bingkai yang dihapus */
       var it = { t: 'tx', i: i, y: t.y, x: t.x };
       if (t.k === 'e') { it.label = t.add ? 'Your text' : t.pre ? _t('Text after “{s}”', { s: t.pre.trim() }) : t.z >= 40 ? 'Title' : 'Short text'; it.val = st.tx[i] || ''; it.max = 60; it.ph = t.z >= 40 ? 'Write the title' : 'Write the text'; items.push(it); }
       else { it.label = _t('Label “{s}”', { s: t.t }); it.val = st.tx[i] != null ? st.tx[i] : t.t; it.max = 24; it.ph = 'Empty'; minor.push(it); }
     });
     P.pa.forEach(function (pa, i) { items.push({ t: 'pa', i: i, y: pa.y, x: pa.x, label: 'Paragraph', val: st.pa[i] || '', max: paraLimit(pa), area: true, ph: 'Tell the story of this moment' }); });
     P.cp.forEach(function (cp, i) {
+      if (cp.p != null && st.slots[cp.p] && st.slots[cp.p].off) return;
       if (!cp.bar && !captionValue(S.album, p, i) && cp.p != null && st.slots[cp.p].photo == null) return;
       items.push({ t: 'cp', i: i, y: cp.y, x: cp.x, label: cp.p != null ? t('Photo caption {n}', { n: cp.p + 1 }) : 'Caption', val: captionValue(S.album, p, i), max: capLimit(cp), ph: CAP_HINT });
     });
@@ -1639,13 +1648,31 @@ function deleteAddedFrame(p, i) {
 $('#add-text').addEventListener('click', addText);
 $('#add-photo').addEventListener('click', addFrame);
 $('#tx-del').addEventListener('click', function () { if (S.sel && S.sel.t === 'tx') deleteAddedText(S.sel.p, S.sel.i); });
-$('#slot-del').addEventListener('click', function () { if (S.sel && S.sel.t === 'slot') deleteAddedFrame(S.sel.p, S.sel.i); });
+/* Hapus bingkai (10 Des 2026, permintaan user: "button untuk delete image / delete frame image"). Bingkai tambahan dibuang dari
+   halaman. Bingkai bawaan template ditandai off (tidak digambar dan tidak dicetak) supaya nomor bingkai lain di halaman itu,
+   yang dipakai keterangan, urutan tumpukan, dan data pesanan, tidak bergeser. Fotonya tetap ada di daftar foto. */
+function deleteFrame(p, i) {
+  if (isAddedSlot(p, i)) return deleteAddedFrame(p, i);
+  var s = S.album.pages[p].slots[i]; if (!s || s.off) return;
+  endEdit();
+  var prev = Object.assign({}, s);
+  s.photo = null; s.off = 1;
+  if (S.swap && S.swap.p === p && S.swap.i === i) S.swap = null;
+  S.sel = null; S.crop = null; S.dirty = true;
+  var redraw = function () { redrawPage(p); refreshNavFor(p); drawProgress(); drawSlotTool(); drawTray(); drawHint(); if (S.tab === 'teks') drawTextFields(); };
+  redraw();
+  toast('Photo frame deleted.', { label: 'Undo', fn: function () {
+    var c = S.album.pages[p].slots[i]; if (!c || !c.off) return;
+    delete c.off; Object.assign(c, prev); S.dirty = true; redraw();
+  } });
+}
+$('#slot-del').addEventListener('click', function () { if (S.sel && S.sel.t === 'slot') deleteFrame(S.sel.p, S.sel.i); });
 /* tombol Delete di keyboard menghapus elemen tambahan yang dipilih (bukan saat mengetik) */
 document.addEventListener('keydown', function (e) {
   if (S.view !== 'studio' || editing || !S.sel || (e.key !== 'Delete' && e.key !== 'Backspace')) return;
   if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
   if (S.sel.t === 'tx' && S.album.tpl.pages[S.sel.p].tx[S.sel.i] && S.album.tpl.pages[S.sel.p].tx[S.sel.i].add) { e.preventDefault(); deleteAddedText(S.sel.p, S.sel.i); }
-  else if (S.sel.t === 'slot' && isAddedSlot(S.sel.p, S.sel.i)) { e.preventDefault(); deleteAddedFrame(S.sel.p, S.sel.i); }
+  else if (S.sel.t === 'slot') { e.preventDefault(); deleteFrame(S.sel.p, S.sel.i); }
 });
 function layerTo(front) {
   var key = selKey(); if (!key) return;
@@ -1843,7 +1870,7 @@ $('#st-preview').addEventListener('click', function (e) {
   }
   if (!tt.empty) return enterPreview();
   openDialog({ trigger: e.currentTarget, title: _t('{m} frames still empty', { m: tt.empty }),
-    body: _t('You’ve added {n} photos. To see the preview now, we fill the empty frames with photos you’ve already added, so no page prints with gaps. You can swap them any time.', { n: have }),
+    body: _t('You’ve added {n} photos. To see the preview now, we fill the empty frames with photos you’ve already added, so no page prints with gaps. You can swap them any time, or delete the frames you don’t need.', { n: have }),
     actions: [{ label: 'Fill with my photos and preview', kind: 'primary', fn: function () { refill(S.album); S.dirty = true; drawStudio(); enterPreview(); } },
               { label: 'Upload more photos at once', fn: addMany }, { label: 'Close', kind: 'quiet' }] });
 });
@@ -2327,7 +2354,7 @@ $('#co-form').addEventListener('submit', function (e) {
     pages: S.album.pages.map(function (pg, pi) {
       var P = S.album.tpl.pages[pi], cps = {};
       P.cp.forEach(function (c, i) { var v = captionValue(S.album, pi, i); if (v) cps[i] = v; });
-      return { page: pi + 1, slots: pg.slots.map(function (s) { return { photo: s.photo != null ? remap[s.photo] : null, focusX: +s.fx.toFixed(3), focusY: +s.fy.toFixed(3), zoom: +s.z.toFixed(2), box: s.g || undefined }; }), texts: pg.tx, paragraphs: pg.pa, captions: cps, moves: pg.mv || {}, layers: pg.z || {}, styles: pg.fmt || {}, adds: pg.add || undefined };
+      return { page: pi + 1, slots: pg.slots.map(function (s) { return { photo: s.photo != null ? remap[s.photo] : null, focusX: +s.fx.toFixed(3), focusY: +s.fy.toFixed(3), zoom: +s.z.toFixed(2), box: s.g || undefined, off: s.off ? true : undefined }; }), texts: pg.tx, paragraphs: pg.pa, captions: cps, moves: pg.mv || {}, layers: pg.z || {}, styles: pg.fmt || {}, adds: pg.add || undefined };
     })
   };
   sendOrder(order, used);

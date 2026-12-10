@@ -26,7 +26,7 @@ covers_js = '%s\n%s\n%s\nGRAIN_URI = "%s";\nvar COVER_NOTE = %s;' % (rc('stamp.j
 # kira-kira 75 KB terkompresi lebih ringan. Halaman album admin tetap memuat covers_js lengkap untuk pesanan lama.
 STAMP_STUB = "var ART = {}, PAL = [], COVER_NOTE = {}, GRAIN_URI = '';\nfunction stampDefs() { return ''; }\nfunction stampCover() { return '<svg></svg>'; }"
 js = '(function(){\n"use strict";\nvar IMZ_TPL=%s;\nvar IMZ_IMG=%s;\n%s\n%s\n%s\n%s\n})();' % (
-    json.dumps(TPL, separators=(',', ':'), ensure_ascii=False), json.dumps(IMG), STAMP_STUB, rd('src/render.js'), rd('src/app-core.js') + '\n' + rd('src/magcover.js'), rd('src/app-ui.js') + '\n' + rd('src/admin-edit.js') + '\n' + rd('src/draft.js'))
+    json.dumps(TPL, separators=(',', ':'), ensure_ascii=False), json.dumps(IMG), STAMP_STUB, rd('src/render.js'), rd('src/app-core.js') + '\n' + rd('src/magcover.js'), rd('src/app-ui.js') + '\n' + rd('src/admin-edit.js') + '\n' + rd('src/draft.js') + '\n' + rd('src/undo.js'))
 # Bahasa (DNA TIS, 20 Nov 2026): kamus Indonesia + mesin terjemahan, sebelum semua kode lain supaya t() sudah ada.
 js = js.replace('"use strict";\n', '"use strict";\n' + rd('src/i18n-id.js') + '\n' + rd('src/i18n.js') + '\n', 1)
 js = js.replace('</script', '<\\/script')

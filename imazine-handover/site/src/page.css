@@ -3,6 +3,7 @@
 .pg-l{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .slot{position:absolute;overflow:hidden;padding:0;border:0;margin:0;background:none;display:block;font:inherit;color:inherit}
 .slot img{position:absolute;max-width:none;display:block;user-select:none;-webkit-user-drag:none}
+.pnum{position:absolute;z-index:8999;line-height:1;letter-spacing:.03em;font-weight:500;font-variant-numeric:tabular-nums;color:rgba(25,27,10,.6);white-space:nowrap;pointer-events:none}.pnum.on-dark{color:rgba(255,255,255,.8)}.pnum.on-photo{color:#fff;text-shadow:0 0 .3cqw rgba(0,0,0,.5),0 0 .1cqw rgba(0,0,0,.45)}
 .slot.is-empty{box-shadow:inset 0 0 0 .18cqw rgba(25,27,10,.34)}
 .slot-lb{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2em;font-family:var(--font-ui);font-weight:700;letter-spacing:.04em;color:rgba(25,27,10,.62);line-height:1.1;text-transform:uppercase}
 .slot-plus{font-size:1.5em;font-weight:500;line-height:.8}

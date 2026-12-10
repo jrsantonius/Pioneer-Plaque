@@ -99,9 +99,100 @@ function placeImg(img, photo, slotW, slotH, s) {
   img.style.top = b.T.toFixed(3) + '%';
 }
 
+/* Kotak batas path SVG template. Hiasan template hanya memakai M, L, C (mutlak), h, v (relatif) dan z. */
+function pathBox(d) {
+  var b = [Infinity, Infinity, -Infinity, -Infinity], x = 0, y = 0;
+  function add(px, py) { x = px; y = py; if (px < b[0]) b[0] = px; if (py < b[1]) b[1] = py; if (px > b[2]) b[2] = px; if (py > b[3]) b[3] = py; }
+  (String(d).match(/[A-Za-z][^A-Za-z]*/g) || []).forEach(function (seg) {
+    var c = seg[0], v = (seg.slice(1).match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi) || []).map(Number), i;
+    if (c === 'h') v.forEach(function (n) { add(x + n, y); });
+    else if (c === 'v') v.forEach(function (n) { add(x, y + n); });
+    else if (c === 'H') v.forEach(function (n) { add(n, y); });
+    else if (c === 'V') v.forEach(function (n) { add(x, n); });
+    else if (c !== 'z' && c !== 'Z') for (i = 0; i + 1 < v.length; i += 2) { var rel = c !== c.toUpperCase(); add(rel ? x + v[i] : v[i], rel ? y + v[i + 1] : v[i + 1]); }
+  });
+  return b;
+}
+/* Bingkai template yang dihapus pembeli (10 Des 2026): yang jelas miliknya ikut tidak digambar. Template tidak mencatat
+   pemiliknya, jadi hanya pola yang pasti: alas/bingkai yang mengelilingi foto itu saja, bentuk kecil (selotip) yang menimpa
+   tepinya dan tidak menyentuh foto lain, dan label nomor yang angkanya sama dengan nomor foto itu dan menempel padanya.
+   Hiasan lain tetap ada. Hasil: { sh: {'layer:bentuk': 1}, tx: {indeks: 1} }, atau null kalau tidak ada bingkai yang dihapus. */
+function offHide(P, st) {
+  var n = P.base != null ? P.base : P.ph.length, off = false, k;
+  for (k = 0; k < n; k++) if (st.slots[k] && st.slots[k].off) off = true;
+  if (!off) return null;
+  var out = { sh: {}, tx: {} }, rects = [], box = [], own = {};
+  for (k = 0; k < n; k++) { var g = P.ph[k]; rects.push([g[0], g[1], g[0] + g[2], g[1] + g[3]]); box.push(rects[k].slice()); }
+  /* pemilik tiap hiasan: alas/bingkai yang mengelilingi satu foto, atau bentuk kecil (selotip) yang menimpa tepinya */
+  P.ly.forEach(function (L, li) {
+    if (!Array.isArray(L)) return;
+    L.forEach(function (sh, si) {
+      if (sh.t != null) return;
+      var b = pathBox(sh.d), mine = -1, ring = false, shared = false;
+      for (var k = 0; k < n && !shared; k++) {
+        var r = rects[k];
+        if (!(b[0] < r[2] && b[2] > r[0] && b[1] < r[3] && b[3] > r[1])) continue;
+        var rg = b[0] <= r[0] && b[1] <= r[1] && b[2] >= r[2] && b[3] >= r[3] && r[0] - b[0] <= 120 && r[1] - b[1] <= 120 && b[2] - r[2] <= 120 && b[3] - r[3] <= 120;
+        var inside = b[0] >= r[0] && b[2] <= r[2] && b[1] >= r[1] && b[3] <= r[3];
+        var tape = !inside && (b[2] - b[0]) * (b[3] - b[1]) < 0.3 * (r[2] - r[0]) * (r[3] - r[1]);
+        if ((rg || tape) && mine < 0) { mine = k; ring = rg; } else shared = true;
+      }
+      if (mine < 0 || shared) return;
+      own[li + ':' + si] = mine;
+      if (ring) { var x = box[mine]; box[mine] = [Math.min(x[0], b[0]), Math.min(x[1], b[1]), Math.max(x[2], b[2]), Math.max(x[3], b[3])]; }
+    });
+  });
+  /* label nomor: angkanya sama dengan nomor foto itu dan letaknya menempel pada foto atau alasnya */
+  P.tx.forEach(function (t, j) {
+    if (t.k !== 'n' || t.add) return;
+    var m = String(t.t).match(/\d+/), k = m ? parseInt(m[0], 10) - 1 : -1;
+    if (k < 0 || k >= n || !st.slots[k] || !st.slots[k].off) return;
+    var r = box[k], dx = Math.max(r[0] - t.x, 0, t.x - r[2]), dy = Math.max(r[1] - t.y, 0, t.y - r[3]);
+    if (dx * dx + dy * dy <= 75 * 75) out.tx[j] = 1;
+  });
+  P.ly.forEach(function (L, li) {
+    if (!Array.isArray(L)) return;
+    L.forEach(function (sh, si) {
+      var key = li + ':' + si;
+      if (sh.t != null ? out.tx[sh.t] : own[key] != null && st.slots[own[key]].off) out.sh[key] = 1;   /* lencana label yang disembunyikan ikut */
+    });
+  });
+  return out;
+}
+
+/* Nomor halaman (10 Des 2026, permintaan user): di pojok luar bawah setiap halaman isi, kiri bawah untuk halaman kiri
+   (indeks ganjil, halaman genap) dan kanan bawah untuk halaman kanan. Warnanya mengikuti yang ada di bawahnya: putih
+   berbayang di atas foto, terang di atas latar gelap, abu tua di atas latar terang. z-index hanya di CSS (.pnum), supaya
+   tidak ikut dihitung sebagai urutan tumpukan elemen halaman. */
+var PNUM_X = 46, PNUM_Y = PAGE_H - 44, PNUM_Z = 18;
+function hexLum(c) {
+  var m = String(c || '').trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i); if (!m) return 1;
+  var hx = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+  return (0.299 * parseInt(hx.slice(0, 2), 16) + 0.587 * parseInt(hx.slice(2, 4), 16) + 0.114 * parseInt(hx.slice(4, 6), 16)) / 255;
+}
+function pageNumEl(album, pi, hid) {
+  var P = album.tpl.pages[pi], st = album.pages[pi], left = pi % 2 === 1;
+  var px = left ? PNUM_X + 10 : 1000 - PNUM_X - 10, py = PNUM_Y - PNUM_Z * 0.35, photo = false, col = P.bg;
+  P.ly.forEach(function (L, li) {   /* urutan gambar template: yang paling atas di titik angka menentukan warnanya */
+    if (typeof L === 'number') {
+      var s = st.slots[L]; if (!s || s.off) return;
+      var g = slotGeo(album, pi, L);
+      if (px >= g[0] && px <= g[0] + g[2] && py >= g[1] && py <= g[1] + g[3]) { photo = s.photo != null; col = album.tpl.slot; }
+    } else L.forEach(function (sh, si) {
+      if (!sh.f || sh.f === 'none' || (sh.fo != null && +sh.fo < 0.5) || (hid && hid.sh[li + ':' + si])) return;
+      var b = pathBox(sh.d);
+      if (px >= b[0] && px <= b[2] && py >= b[1] && py <= b[3]) { photo = false; col = sh.f; }
+    });
+  });
+  var e = h('div', 'pnum' + (photo ? ' on-photo' : hexLum(col) < 0.5 ? ' on-dark' : ''), String(pi + 1));
+  e.setAttribute('aria-hidden', 'true');
+  e.style.cssText = (left ? 'left:' : 'right:') + pct(PNUM_X, 1000) + ';top:' + pct(PNUM_Y - 0.847 * PNUM_Z, PAGE_H) + ';font-size:' + (PNUM_Z / 10).toFixed(2) + 'cqw;font-family:' + FONT[album.tpl.body || 'a'];
+  return e;
+}
+
 function renderPage(album, pi, mode) {
   var tpl = album.tpl, P = tpl.pages[pi], st = album.pages[pi];
-  var edit = mode === 'edit', thumb = mode === 'thumb';
+  var edit = mode === 'edit', thumb = mode === 'thumb', hid = offHide(P, st);
   var pg = h('div', 'pg pg-' + mode);
   pg.style.background = P.bg;
   pg.dataset.p = pi;
@@ -112,8 +203,9 @@ function renderPage(album, pi, mode) {
   var zc = 0;
   function put(el, key) { zc++; var v = key && st.z ? st.z[key] : null; el.style.zIndex = v != null ? +v : zc; pg.appendChild(el); }
 
-  P.ly.forEach(function (layer) {
+  P.ly.forEach(function (layer, li) {
     if (typeof layer === 'number') {
+      if (st.slots[layer] && st.slots[layer].off) return;   /* bingkai template yang dihapus pembeli (10 Des 2026): tidak digambar, juga tidak dicetak */
       var k = layer, g = slotGeo(album, pi, k), s = st.slots[k];
       var photo = s.photo != null ? album.photos[s.photo] : null;
       var d = h(edit ? 'button' : 'div', 'slot' + (photo ? '' : ' is-empty'));
@@ -143,7 +235,8 @@ function renderPage(album, pi, mode) {
       svg.setAttribute('preserveAspectRatio', 'none');
       svg.setAttribute('class', 'pg-l');
       svg.setAttribute('aria-hidden', 'true');
-      layer.forEach(function (sh) {
+      layer.forEach(function (sh, si) {
+        if (hid && hid.sh[li + ':' + si]) return;   /* hiasan milik bingkai yang dihapus */
         if (sh.t != null && (mode === 'view' || st.txHide) && !st.tx[sh.t]) return;   /* a badge without its text is not printed (nor shown while the page's text spots are hidden) */
         var p = document.createElementNS(SVGNS, 'path');
         p.setAttribute('d', sh.d);
@@ -214,6 +307,7 @@ function renderPage(album, pi, mode) {
 
   /* captions beside photo numbers: written by the buyer (a date or a short note); empty ones show a hint while editing */
   P.cp.forEach(function (cp, i) {
+    if (cp.p != null && st.slots[cp.p] && st.slots[cp.p].off) return;   /* keterangan ikut hilang bersama bingkainya */
     var val = captionValue(album, pi, i);
     var hasPhoto = cp.p != null && st.slots[cp.p] && st.slots[cp.p].photo != null, mc = textMove(st, 'cp' + i);
     if (cp.bar && !val && edit && !st.txHide) {
@@ -235,6 +329,7 @@ function renderPage(album, pi, mode) {
   var badged = {};
   P.ly.forEach(function (L) { if (Array.isArray(L)) L.forEach(function (sh) { if (sh.t != null) badged[sh.t] = 1; }); });
   P.tx.forEach(function (t, i) {
+    if (hid && hid.tx[i]) return;   /* label nomor milik bingkai yang dihapus */
     var val = st.tx[i];
     var isToken = t.k === 'e';
     var shown = val != null ? val : (isToken ? '' : t.t);
@@ -262,6 +357,7 @@ function renderPage(album, pi, mode) {
     if (t.post) e.appendChild(h('span', 'tx-fix', t.post));
     put(e, 'tx' + i);
   });
+  if (!thumb) pg.appendChild(pageNumEl(album, pi, hid));
   return pg;
 }
 

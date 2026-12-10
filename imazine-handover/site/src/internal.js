@@ -89,7 +89,7 @@ function intDraw() {
   $$('.int-opt').forEach(function (b) { $('span', b).textContent = desc[b.dataset.k]; b.disabled = !intOk || intRunning; });
   var w = $('#int-warn');
   w.textContent = !intOk ? 'Browser ini tidak bisa membuat PDF album. Buka halaman ini di Chrome atau Edge di komputer.'
-    : tt.empty ? 'Masih ada ' + tt.empty + ' bingkai foto kosong. Bingkai kosong ikut masuk PDF sebagai kotak abu-abu. Kembali ke pratinjau untuk mengisinya, atau unduh apa adanya.' : '';
+    : tt.empty ? 'Masih ada ' + tt.empty + ' bingkai foto kosong. Bingkai kosong ikut masuk PDF sebagai kotak abu-abu. Kembali ke pratinjau untuk mengisi atau menghapus bingkainya. Bisa juga diunduh apa adanya.' : '';
   w.hidden = !w.textContent;
   if (!$('#int-name').value) $('#int-name').value = intDefaultName();
 }

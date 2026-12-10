@@ -611,7 +611,7 @@ function pourPhotos(album, idxs, startPage, mix) {
   var queue = mix ? shuffled(idxs) : byDate(album.photos, idxs), placed = 0, n = album.pages.length, st = startPage || 0;
   album.pages.map(function (_, k) { return (st + k) % n; }).forEach(function (pi) {
     var empties = [];
-    album.pages[pi].slots.forEach(function (s, si) { if (s.photo == null) empties.push(si); });
+    album.pages[pi].slots.forEach(function (s, si) { if (s.photo == null && !s.off) empties.push(si); });
     if (!empties.length || !queue.length) return;
     var take = queue.splice(0, empties.length);
     placed += take.length;
@@ -626,7 +626,7 @@ function usage(album) {
 }
 function emptySlots(album) {
   var out = [];
-  album.pages.forEach(function (pg, pi) { pg.slots.forEach(function (s, si) { if (s.photo == null) out.push([pi, si]); }); });
+  album.pages.forEach(function (pg, pi) { pg.slots.forEach(function (s, si) { if (s.photo == null && !s.off) out.push([pi, si]); }); });
   return out;
 }
 /* Fill what is still empty by reusing photos: least-used first, never twice on one page when avoidable. */
@@ -677,11 +677,11 @@ function totals(album) {
   var total = 0, filled = 0, blankText = 0;
   album.pages.forEach(function (pg, pi) {
     var P = album.tpl.pages[pi];
-    pg.slots.forEach(function (s) { total++; if (s.photo != null) filled++; });
+    pg.slots.forEach(function (s) { if (s.off) return; total++; if (s.photo != null) filled++; });   /* bingkai yang dihapus tidak dihitung */
     if (pg.txHide) return;   /* tempat teks yang belum dibuka pembeli: memang sengaja kosong */
     P.tx.forEach(function (t, i) { if (t.k === 'e' && !t.add && !pg.tx[i]) blankText++; });   /* teks tambahan yang kosong tidak dicetak, bukan kekurangan */
     P.pa.forEach(function (p, i) { if (!pg.pa[i] && !p.rule) blankText++; });   /* garis tulisan tangan kosong tetap tercetak */
-    P.cp.forEach(function (c, i) { if (c.bar && !captionValue(album, pi, i)) blankText++; });
+    P.cp.forEach(function (c, i) { if (c.bar && !captionValue(album, pi, i) && !(c.p != null && pg.slots[c.p] && pg.slots[c.p].off)) blankText++; });
   });
   return { total: total, filled: filled, empty: total - filled, blankText: blankText };
 }

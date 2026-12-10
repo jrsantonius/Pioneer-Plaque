@@ -419,6 +419,14 @@ html.pay .hv-pay[data-pay], html:not(.pay) .hv-pay[data-nopay] { display: block;
 .st-bar { grid-area: bar; display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px var(--gut-r) 8px var(--gut-l); border-bottom: 1px solid var(--line); background: var(--sheet); }
 .st-bar .back { margin: 0; }
 .st-title { min-width: 0; margin-right: auto; }
+/* Urungkan / Ulangi (10 Des 2026): dua tombol ikon berdampingan, di bilah atas editor halaman dan di bilah editor sampul */
+.undo-g { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.undo-g .btn-icon { width: 40px; height: 40px; min-height: 40px; border-color: transparent; background: transparent; }
+.undo-g .btn-icon:not(:disabled):hover { background: var(--surface-2); }
+.undo-g .btn-icon:disabled { opacity: .35; }
+.mag-undo { padding: 2px; border-radius: 999px; background: var(--surface-2); }
+.mag-undo .btn-icon { width: 36px; height: 36px; min-height: 36px; }
+@media (pointer: coarse) { .undo-g .btn-icon { width: 44px; height: 44px; min-height: 44px; } }
 .st-name { font: 400 22px/1.15 var(--font-display); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-meta { font-size: 13px; line-height: 1.3; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-prog { display: grid; gap: 5px; min-width: 150px; }
@@ -455,6 +463,7 @@ html.pay .hv-pay[data-pay], html:not(.pay) .hv-pay[data-nopay] { display: block;
 .add-btn .ic { width: 18px; height: 18px; }
 .tx-del { color: var(--danger); }
 .ph-bar.is-empty > :not(#slot-del):not(#lay-front):not(#lay-back):not(.ph-sep) { display: none; }
+.ph-bar.is-empty > .ph-sep:first-of-type { display: none; }   /* bingkai kosong: tanpa garis pemisah di ujung kiri */
 .spread-blank { background: repeating-linear-gradient(135deg, transparent 0 9px, color-mix(in srgb, var(--ink) 7%, transparent) 9px 10px); border: 1px dashed var(--line-strong); display: grid; place-items: center; padding: 12%; text-align: center; font-size: 13px; line-height: 1.45; color: var(--ink-3); }
 .pager { display: flex; align-items: center; justify-content: center; gap: 14px; }
 .pager-t { min-width: 15ch; text-align: center; font-size: 14px; line-height: 1.3; font-weight: 600; color: var(--ink-2); }
@@ -544,6 +553,11 @@ html.pay .hv-pay[data-pay], html:not(.pay) .hv-pay[data-nopay] { display: block;
 .ph-bar .btn-icon { width: 38px; height: 38px; }
 .ph-zv { min-width: 44px; text-align: center; font-size: 13px; font-weight: 700; color: var(--ink-2); }
 .ph-sep { width: 1px; height: 22px; margin: 0 4px; background: var(--line); }
+/* 10 Des 2026: bilah makin lebar sejak ada Hapus foto + Hapus frame. Kalau tidak muat (drawPhBar), label tombol sekunder
+   disembunyikan dulu (is-compact), lalu label semua tombol (is-icons). Nama tombol tetap ada di title dan aria-label. */
+.ph-bar.is-compact :is(#lay-front, #lay-back, #slot-crop, #slot-swap, #slot-size) span, .ph-bar.is-icons .btn-quiet span { display: none; }
+.ph-bar.is-compact :is(#lay-front, #lay-back, #slot-crop, #slot-swap, #slot-size), .ph-bar.is-icons .btn-quiet { width: 38px; padding: 0; justify-content: center; }
+@media (pointer: coarse) { .ph-bar.is-compact :is(#lay-front, #lay-back, #slot-crop, #slot-swap, #slot-size), .ph-bar.is-icons .btn-quiet { width: 44px; } }
 @media (max-width: 560px) { .ph-bar .btn-quiet span { display: none; } .ph-bar .btn-quiet { width: 38px; padding: 0; justify-content: center; } .ph-bar { flex-wrap: wrap; justify-content: center; max-width: calc(100% - 8px); border-radius: 20px; } }   /* HP: tombol ikon saja supaya bilah muat */
 .tx { font-variant-numeric: tabular-nums; }
 .sel-frame { position: absolute; pointer-events: none; outline: .7cqw solid var(--paper-ink); outline-offset: -.35cqw; box-shadow: 0 0 0 .35cqw #fff; z-index: 9001; }
@@ -960,14 +974,15 @@ body[data-view="studio"] .toast, body[data-view="preview"] .toast { bottom: auto
 /* HP potret: bilah atas hanya kembali + judul; jumlah foto dan "See preview" di bilah bawah */
 @media (max-width: 760px) {
   .studio { --panel-h: clamp(240px, 36dvh, 380px); grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "back title title" "stage stage stage" "panel panel panel" "prog prog cta"; }
+    grid-template-areas: "back title undo" "stage stage stage" "panel panel panel" "prog prog cta"; }
   .studio::before, .studio::after { content: ""; background: var(--sheet); }
   .studio::before { grid-area: 1 / 1 / 2 / -1; border-bottom: 1px solid var(--line); }
   .studio::after { grid-area: 4 / 1 / 5 / -1; border-top: 1px solid var(--line); }
   .st-bar { display: contents; }
   .st-bar > * { position: relative; z-index: 1; align-self: center; }
   .st-bar .back { grid-area: back; margin: 4px 0 4px calc(var(--gut-l) - 12px); }
-  .st-title { grid-area: title; margin: 0; padding: 8px var(--gut-r) 8px 2px; }
+  .st-title { grid-area: title; margin: 0; padding: 8px 8px 8px 2px; }
+  .st-undo { grid-area: undo; justify-self: end; margin-right: calc(var(--gut-r) - 8px); }
   .st-prog { grid-area: prog; min-width: 0; max-width: 220px; padding: 10px 12px max(10px, env(safe-area-inset-bottom, 0px)) var(--gut-l); }
   #st-preview { grid-area: cta; min-height: 48px; padding: 0 20px; margin: 8px var(--gut-r) max(8px, env(safe-area-inset-bottom, 0px)) 0; }
   .st-panel { padding-bottom: 0; }
@@ -992,7 +1007,7 @@ body[data-view="studio"] .toast, body[data-view="preview"] .toast { bottom: auto
   .studio::before, .studio::after { content: none; }
   .st-bar { display: flex; min-height: 48px; padding-block: 2px; }
   .st-bar > * { z-index: auto; }
-  .st-bar .back, .st-title, .st-prog, #st-preview { grid-area: auto; margin: 0; padding-block: 0; }
+  .st-bar .back, .st-title, .st-prog, #st-preview, .st-undo { grid-area: auto; margin: 0; padding-block: 0; }
   .st-title { margin-right: auto; padding-inline: 0; }
   .st-prog { padding-inline: 0; max-width: none; }
   #st-preview { min-height: 44px; padding: 0 16px; }
@@ -1032,6 +1047,7 @@ body[data-view="studio"] .toast, body[data-view="preview"] .toast { bottom: auto
 .pg-l{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .slot{position:absolute;overflow:hidden;padding:0;border:0;margin:0;background:none;display:block;font:inherit;color:inherit}
 .slot img{position:absolute;max-width:none;display:block;user-select:none;-webkit-user-drag:none}
+.pnum{position:absolute;z-index:8999;line-height:1;letter-spacing:.03em;font-weight:500;font-variant-numeric:tabular-nums;color:rgba(25,27,10,.6);white-space:nowrap;pointer-events:none}.pnum.on-dark{color:rgba(255,255,255,.8)}.pnum.on-photo{color:#fff;text-shadow:0 0 .3cqw rgba(0,0,0,.5),0 0 .1cqw rgba(0,0,0,.45)}
 .slot.is-empty{box-shadow:inset 0 0 0 .18cqw rgba(25,27,10,.34)}
 .slot-lb{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2em;font-family:var(--font-ui);font-weight:700;letter-spacing:.04em;color:rgba(25,27,10,.62);line-height:1.1;text-transform:uppercase}
 .slot-plus{font-size:1.5em;font-weight:500;line-height:.8}
@@ -1125,6 +1141,8 @@ html.pay [data-nopay]{display:none!important}
     <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M5 17l4.5-4 3.5 3 2.5-2 3.5 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.500 6.500l4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.400-5.700M4 4v4.500h4.500" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10.5a5.500 5.500 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H9.500a5.500 5.500 0 0 0 0 11H13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-front" viewBox="0 0 24 24"><path d="M9 9h11v11H9z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 15V4h11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M4 4h11v11H4z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 20h11V9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -1309,6 +1327,10 @@ html.pay [data-nopay]{display:none!important}
       <p class="st-name" id="st-name"></p>
       <p class="st-meta" id="st-meta"></p>
     </div>
+    <div class="undo-g st-undo" role="group" aria-label="Undo and redo">
+      <button class="btn btn-icon btn-icon-s" type="button" id="st-undo" data-undo="pages" data-d="-1" aria-label="Undo" title="Undo" disabled><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
+      <button class="btn btn-icon btn-icon-s" type="button" id="st-redo" data-undo="pages" data-d="1" aria-label="Redo" title="Redo" disabled><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg></button>
+    </div>
     <div class="st-prog" id="st-prog" role="status" aria-live="polite">
       <span class="st-prog-t"><span class="num" id="st-filled">0</span><span class="num">/</span><span class="num" id="st-total">0</span> <span class="hide-s">photos placed</span><span class="show-s">photos</span></span>
       <span class="st-prog-bar"><i id="st-prog-fill"></i></span>
@@ -1346,14 +1368,14 @@ html.pay [data-nopay]{display:none!important}
       <output class="num ph-zv" id="zoom-o">100%</output>
       <button class="btn btn-icon btn-icon-s" type="button" id="ph-zin" aria-label="Zoom in"><svg class="ic"><use href="#i-plus"/></svg></button>
       <span class="ph-sep" aria-hidden="true"></span>
-      <button class="btn btn-sm btn-quiet" type="button" id="lay-front" aria-label="Bring to front"><svg class="ic"><use href="#i-front"/></svg><span>To front</span></button>
-      <button class="btn btn-sm btn-quiet" type="button" id="lay-back" aria-label="Send to back"><svg class="ic"><use href="#i-back"/></svg><span>To back</span></button>
+      <button class="btn btn-sm btn-quiet" type="button" id="lay-front" aria-label="Bring to front" title="Bring to front"><svg class="ic"><use href="#i-front"/></svg><span>To front</span></button>
+      <button class="btn btn-sm btn-quiet" type="button" id="lay-back" aria-label="Send to back" title="Send to back"><svg class="ic"><use href="#i-back"/></svg><span>To back</span></button>
       <span class="ph-sep" aria-hidden="true"></span>
-      <button class="btn btn-sm btn-quiet" type="button" id="slot-crop" aria-label="Adjust photo" aria-pressed="false"><svg class="ic"><use href="#i-crop"/></svg><span>Adjust photo</span></button>
-      <button class="btn btn-sm btn-quiet" type="button" id="slot-swap" aria-label="Swap"><svg class="ic"><use href="#i-swap"/></svg><span>Swap</span></button>
-      <button class="btn btn-sm btn-quiet" type="button" id="slot-size" aria-label="Original size" hidden><svg class="ic"><use href="#i-reset"/></svg><span>Original size</span></button>
-      <button class="btn btn-sm btn-quiet" type="button" id="slot-clear" aria-label="Remove"><svg class="ic"><use href="#i-trash"/></svg><span>Remove</span></button>
-      <button class="btn btn-sm btn-quiet" type="button" id="slot-del" aria-label="Delete frame" hidden><svg class="ic"><use href="#i-x"/></svg><span>Delete frame</span></button>
+      <button class="btn btn-sm btn-quiet" type="button" id="slot-crop" aria-label="Adjust photo" title="Adjust photo" aria-pressed="false"><svg class="ic"><use href="#i-crop"/></svg><span>Adjust photo</span></button>
+      <button class="btn btn-sm btn-quiet" type="button" id="slot-swap" aria-label="Swap" title="Swap"><svg class="ic"><use href="#i-swap"/></svg><span>Swap</span></button>
+      <button class="btn btn-sm btn-quiet" type="button" id="slot-size" aria-label="Original size" title="Original size" hidden><svg class="ic"><use href="#i-reset"/></svg><span>Original size</span></button>
+      <button class="btn btn-sm btn-quiet" type="button" id="slot-clear" aria-label="Remove photo" title="Remove photo"><svg class="ic"><use href="#i-trash"/></svg><span>Remove photo</span></button>
+      <button class="btn btn-sm btn-quiet" type="button" id="slot-del" aria-label="Delete frame" title="Delete frame"><svg class="ic"><use href="#i-x"/></svg><span>Delete frame</span></button>
     </div>
     <div class="pager">
       <button class="btn btn-icon" type="button" id="pg-prev" aria-label="Previous page"><svg class="ic"><use href="#i-left"/></svg></button>
@@ -1570,7 +1592,7 @@ var I18N_ID = {
 "Add photos first, then shuffle them.": "Tambahkan foto dulu, baru diacak.",
 "Photos shuffled across the pages.": "Foto sudah diacak ke halaman lain.",
 "Upload at least {min} of your own photos to see the preview.": "Upload minimal {min} foto milikmu sendiri untuk melihat preview.",
-"You’ve added {n} photos. To see the preview now, we fill the empty frames with photos you’ve already added, so no page prints with gaps. You can swap them any time.": "Kamu sudah mengupload {n} foto. Untuk melihat preview sekarang, frame yang kosong kami isi dengan foto yang sudah kamu upload, agar tidak ada halaman yang tercetak dengan bagian kosong. Kamu dapat menggantinya kapan saja.",
+"You’ve added {n} photos. To see the preview now, we fill the empty frames with photos you’ve already added, so no page prints with gaps. You can swap them any time, or delete the frames you don’t need.": "Kamu sudah mengupload {n} foto. Untuk melihat preview sekarang, frame yang kosong kami isi dengan foto yang sudah kamu upload, agar tidak ada halaman yang tercetak dengan bagian kosong. Kamu dapat menggantinya kapan saja, atau menghapus frame yang tidak kamu perlukan.",
 "Fill with my photos and preview": "Isi dengan fotoku dan lihat preview",
 "Skip to main content": "Langsung ke konten utama",
 "Imazine, back to home": "Imazine, kembali ke beranda",
@@ -1767,6 +1789,11 @@ var I18N_ID = {
 "Drag the photo right on the page to choose which part shows.": "Geser foto langsung di halaman untuk memilih bagian yang tampil.",
 "Swap places": "Tukar posisi",
 "Remove": "Kosongkan",
+"Remove photo": "Hapus foto",
+"Undo": "Urungkan",
+"Redo": "Ulangi",
+"Undo and redo": "Urungkan dan ulangi",
+"Photo removed from the frame. It’s still in your photo shelf.": "Foto dihapus dari frame. Fotonya masih ada di daftar foto.",
 "Pick a photo below to fill this frame.": "Pilih salah satu foto di bawah untuk mengisi frame ini.",
 "Photo caption": "Caption foto",
 "Write a date here": "Tulis tanggal di sini",
@@ -2432,9 +2459,100 @@ function placeImg(img, photo, slotW, slotH, s) {
   img.style.top = b.T.toFixed(3) + '%';
 }
 
+/* Kotak batas path SVG template. Hiasan template hanya memakai M, L, C (mutlak), h, v (relatif) dan z. */
+function pathBox(d) {
+  var b = [Infinity, Infinity, -Infinity, -Infinity], x = 0, y = 0;
+  function add(px, py) { x = px; y = py; if (px < b[0]) b[0] = px; if (py < b[1]) b[1] = py; if (px > b[2]) b[2] = px; if (py > b[3]) b[3] = py; }
+  (String(d).match(/[A-Za-z][^A-Za-z]*/g) || []).forEach(function (seg) {
+    var c = seg[0], v = (seg.slice(1).match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi) || []).map(Number), i;
+    if (c === 'h') v.forEach(function (n) { add(x + n, y); });
+    else if (c === 'v') v.forEach(function (n) { add(x, y + n); });
+    else if (c === 'H') v.forEach(function (n) { add(n, y); });
+    else if (c === 'V') v.forEach(function (n) { add(x, n); });
+    else if (c !== 'z' && c !== 'Z') for (i = 0; i + 1 < v.length; i += 2) { var rel = c !== c.toUpperCase(); add(rel ? x + v[i] : v[i], rel ? y + v[i + 1] : v[i + 1]); }
+  });
+  return b;
+}
+/* Bingkai template yang dihapus pembeli (10 Des 2026): yang jelas miliknya ikut tidak digambar. Template tidak mencatat
+   pemiliknya, jadi hanya pola yang pasti: alas/bingkai yang mengelilingi foto itu saja, bentuk kecil (selotip) yang menimpa
+   tepinya dan tidak menyentuh foto lain, dan label nomor yang angkanya sama dengan nomor foto itu dan menempel padanya.
+   Hiasan lain tetap ada. Hasil: { sh: {'layer:bentuk': 1}, tx: {indeks: 1} }, atau null kalau tidak ada bingkai yang dihapus. */
+function offHide(P, st) {
+  var n = P.base != null ? P.base : P.ph.length, off = false, k;
+  for (k = 0; k < n; k++) if (st.slots[k] && st.slots[k].off) off = true;
+  if (!off) return null;
+  var out = { sh: {}, tx: {} }, rects = [], box = [], own = {};
+  for (k = 0; k < n; k++) { var g = P.ph[k]; rects.push([g[0], g[1], g[0] + g[2], g[1] + g[3]]); box.push(rects[k].slice()); }
+  /* pemilik tiap hiasan: alas/bingkai yang mengelilingi satu foto, atau bentuk kecil (selotip) yang menimpa tepinya */
+  P.ly.forEach(function (L, li) {
+    if (!Array.isArray(L)) return;
+    L.forEach(function (sh, si) {
+      if (sh.t != null) return;
+      var b = pathBox(sh.d), mine = -1, ring = false, shared = false;
+      for (var k = 0; k < n && !shared; k++) {
+        var r = rects[k];
+        if (!(b[0] < r[2] && b[2] > r[0] && b[1] < r[3] && b[3] > r[1])) continue;
+        var rg = b[0] <= r[0] && b[1] <= r[1] && b[2] >= r[2] && b[3] >= r[3] && r[0] - b[0] <= 120 && r[1] - b[1] <= 120 && b[2] - r[2] <= 120 && b[3] - r[3] <= 120;
+        var inside = b[0] >= r[0] && b[2] <= r[2] && b[1] >= r[1] && b[3] <= r[3];
+        var tape = !inside && (b[2] - b[0]) * (b[3] - b[1]) < 0.3 * (r[2] - r[0]) * (r[3] - r[1]);
+        if ((rg || tape) && mine < 0) { mine = k; ring = rg; } else shared = true;
+      }
+      if (mine < 0 || shared) return;
+      own[li + ':' + si] = mine;
+      if (ring) { var x = box[mine]; box[mine] = [Math.min(x[0], b[0]), Math.min(x[1], b[1]), Math.max(x[2], b[2]), Math.max(x[3], b[3])]; }
+    });
+  });
+  /* label nomor: angkanya sama dengan nomor foto itu dan letaknya menempel pada foto atau alasnya */
+  P.tx.forEach(function (t, j) {
+    if (t.k !== 'n' || t.add) return;
+    var m = String(t.t).match(/\d+/), k = m ? parseInt(m[0], 10) - 1 : -1;
+    if (k < 0 || k >= n || !st.slots[k] || !st.slots[k].off) return;
+    var r = box[k], dx = Math.max(r[0] - t.x, 0, t.x - r[2]), dy = Math.max(r[1] - t.y, 0, t.y - r[3]);
+    if (dx * dx + dy * dy <= 75 * 75) out.tx[j] = 1;
+  });
+  P.ly.forEach(function (L, li) {
+    if (!Array.isArray(L)) return;
+    L.forEach(function (sh, si) {
+      var key = li + ':' + si;
+      if (sh.t != null ? out.tx[sh.t] : own[key] != null && st.slots[own[key]].off) out.sh[key] = 1;   /* lencana label yang disembunyikan ikut */
+    });
+  });
+  return out;
+}
+
+/* Nomor halaman (10 Des 2026, permintaan user): di pojok luar bawah setiap halaman isi, kiri bawah untuk halaman kiri
+   (indeks ganjil, halaman genap) dan kanan bawah untuk halaman kanan. Warnanya mengikuti yang ada di bawahnya: putih
+   berbayang di atas foto, terang di atas latar gelap, abu tua di atas latar terang. z-index hanya di CSS (.pnum), supaya
+   tidak ikut dihitung sebagai urutan tumpukan elemen halaman. */
+var PNUM_X = 46, PNUM_Y = PAGE_H - 44, PNUM_Z = 18;
+function hexLum(c) {
+  var m = String(c || '').trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i); if (!m) return 1;
+  var hx = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+  return (0.299 * parseInt(hx.slice(0, 2), 16) + 0.587 * parseInt(hx.slice(2, 4), 16) + 0.114 * parseInt(hx.slice(4, 6), 16)) / 255;
+}
+function pageNumEl(album, pi, hid) {
+  var P = album.tpl.pages[pi], st = album.pages[pi], left = pi % 2 === 1;
+  var px = left ? PNUM_X + 10 : 1000 - PNUM_X - 10, py = PNUM_Y - PNUM_Z * 0.35, photo = false, col = P.bg;
+  P.ly.forEach(function (L, li) {   /* urutan gambar template: yang paling atas di titik angka menentukan warnanya */
+    if (typeof L === 'number') {
+      var s = st.slots[L]; if (!s || s.off) return;
+      var g = slotGeo(album, pi, L);
+      if (px >= g[0] && px <= g[0] + g[2] && py >= g[1] && py <= g[1] + g[3]) { photo = s.photo != null; col = album.tpl.slot; }
+    } else L.forEach(function (sh, si) {
+      if (!sh.f || sh.f === 'none' || (sh.fo != null && +sh.fo < 0.5) || (hid && hid.sh[li + ':' + si])) return;
+      var b = pathBox(sh.d);
+      if (px >= b[0] && px <= b[2] && py >= b[1] && py <= b[3]) { photo = false; col = sh.f; }
+    });
+  });
+  var e = h('div', 'pnum' + (photo ? ' on-photo' : hexLum(col) < 0.5 ? ' on-dark' : ''), String(pi + 1));
+  e.setAttribute('aria-hidden', 'true');
+  e.style.cssText = (left ? 'left:' : 'right:') + pct(PNUM_X, 1000) + ';top:' + pct(PNUM_Y - 0.847 * PNUM_Z, PAGE_H) + ';font-size:' + (PNUM_Z / 10).toFixed(2) + 'cqw;font-family:' + FONT[album.tpl.body || 'a'];
+  return e;
+}
+
 function renderPage(album, pi, mode) {
   var tpl = album.tpl, P = tpl.pages[pi], st = album.pages[pi];
-  var edit = mode === 'edit', thumb = mode === 'thumb';
+  var edit = mode === 'edit', thumb = mode === 'thumb', hid = offHide(P, st);
   var pg = h('div', 'pg pg-' + mode);
   pg.style.background = P.bg;
   pg.dataset.p = pi;
@@ -2445,8 +2563,9 @@ function renderPage(album, pi, mode) {
   var zc = 0;
   function put(el, key) { zc++; var v = key && st.z ? st.z[key] : null; el.style.zIndex = v != null ? +v : zc; pg.appendChild(el); }
 
-  P.ly.forEach(function (layer) {
+  P.ly.forEach(function (layer, li) {
     if (typeof layer === 'number') {
+      if (st.slots[layer] && st.slots[layer].off) return;   /* bingkai template yang dihapus pembeli (10 Des 2026): tidak digambar, juga tidak dicetak */
       var k = layer, g = slotGeo(album, pi, k), s = st.slots[k];
       var photo = s.photo != null ? album.photos[s.photo] : null;
       var d = h(edit ? 'button' : 'div', 'slot' + (photo ? '' : ' is-empty'));
@@ -2476,7 +2595,8 @@ function renderPage(album, pi, mode) {
       svg.setAttribute('preserveAspectRatio', 'none');
       svg.setAttribute('class', 'pg-l');
       svg.setAttribute('aria-hidden', 'true');
-      layer.forEach(function (sh) {
+      layer.forEach(function (sh, si) {
+        if (hid && hid.sh[li + ':' + si]) return;   /* hiasan milik bingkai yang dihapus */
         if (sh.t != null && (mode === 'view' || st.txHide) && !st.tx[sh.t]) return;   /* a badge without its text is not printed (nor shown while the page's text spots are hidden) */
         var p = document.createElementNS(SVGNS, 'path');
         p.setAttribute('d', sh.d);
@@ -2547,6 +2667,7 @@ function renderPage(album, pi, mode) {
 
   /* captions beside photo numbers: written by the buyer (a date or a short note); empty ones show a hint while editing */
   P.cp.forEach(function (cp, i) {
+    if (cp.p != null && st.slots[cp.p] && st.slots[cp.p].off) return;   /* keterangan ikut hilang bersama bingkainya */
     var val = captionValue(album, pi, i);
     var hasPhoto = cp.p != null && st.slots[cp.p] && st.slots[cp.p].photo != null, mc = textMove(st, 'cp' + i);
     if (cp.bar && !val && edit && !st.txHide) {
@@ -2568,6 +2689,7 @@ function renderPage(album, pi, mode) {
   var badged = {};
   P.ly.forEach(function (L) { if (Array.isArray(L)) L.forEach(function (sh) { if (sh.t != null) badged[sh.t] = 1; }); });
   P.tx.forEach(function (t, i) {
+    if (hid && hid.tx[i]) return;   /* label nomor milik bingkai yang dihapus */
     var val = st.tx[i];
     var isToken = t.k === 'e';
     var shown = val != null ? val : (isToken ? '' : t.t);
@@ -2595,6 +2717,7 @@ function renderPage(album, pi, mode) {
     if (t.post) e.appendChild(h('span', 'tx-fix', t.post));
     put(e, 'tx' + i);
   });
+  if (!thumb) pg.appendChild(pageNumEl(album, pi, hid));
   return pg;
 }
 
@@ -3247,7 +3370,7 @@ function pourPhotos(album, idxs, startPage, mix) {
   var queue = mix ? shuffled(idxs) : byDate(album.photos, idxs), placed = 0, n = album.pages.length, st = startPage || 0;
   album.pages.map(function (_, k) { return (st + k) % n; }).forEach(function (pi) {
     var empties = [];
-    album.pages[pi].slots.forEach(function (s, si) { if (s.photo == null) empties.push(si); });
+    album.pages[pi].slots.forEach(function (s, si) { if (s.photo == null && !s.off) empties.push(si); });
     if (!empties.length || !queue.length) return;
     var take = queue.splice(0, empties.length);
     placed += take.length;
@@ -3262,7 +3385,7 @@ function usage(album) {
 }
 function emptySlots(album) {
   var out = [];
-  album.pages.forEach(function (pg, pi) { pg.slots.forEach(function (s, si) { if (s.photo == null) out.push([pi, si]); }); });
+  album.pages.forEach(function (pg, pi) { pg.slots.forEach(function (s, si) { if (s.photo == null && !s.off) out.push([pi, si]); }); });
   return out;
 }
 /* Fill what is still empty by reusing photos: least-used first, never twice on one page when avoidable. */
@@ -3313,11 +3436,11 @@ function totals(album) {
   var total = 0, filled = 0, blankText = 0;
   album.pages.forEach(function (pg, pi) {
     var P = album.tpl.pages[pi];
-    pg.slots.forEach(function (s) { total++; if (s.photo != null) filled++; });
+    pg.slots.forEach(function (s) { if (s.off) return; total++; if (s.photo != null) filled++; });   /* bingkai yang dihapus tidak dihitung */
     if (pg.txHide) return;   /* tempat teks yang belum dibuka pembeli: memang sengaja kosong */
     P.tx.forEach(function (t, i) { if (t.k === 'e' && !t.add && !pg.tx[i]) blankText++; });   /* teks tambahan yang kosong tidak dicetak, bukan kekurangan */
     P.pa.forEach(function (p, i) { if (!pg.pa[i] && !p.rule) blankText++; });   /* garis tulisan tangan kosong tetap tercetak */
-    P.cp.forEach(function (c, i) { if (c.bar && !captionValue(album, pi, i)) blankText++; });
+    P.cp.forEach(function (c, i) { if (c.bar && !captionValue(album, pi, i) && !(c.p != null && pg.slots[c.p] && pg.slots[c.p].off)) blankText++; });
   });
   return { total: total, filled: filled, empty: total - filled, blankText: blankText };
 }
@@ -4332,7 +4455,7 @@ function magEditor(cat) {
   zOut.type = zIn.type = 'button'; zOut.appendChild(icon('minus')); zIn.appendChild(icon('plus')); zOut.setAttribute('aria-label', 'Zoom out'); zIn.setAttribute('aria-label', 'Zoom in');
   zm.appendChild(zOut); zm.appendChild(zVal); zm.appendChild(zIn);
   var fitBtn = h('button', 'btn btn-sm btn-line', 'Automatic position'); fitBtn.type = 'button';
-  bar.appendChild(pick); bar.appendChild(zm); bar.appendChild(fitBtn); el.appendChild(bar);
+  bar.appendChild(pick); bar.appendChild(zm); bar.appendChild(fitBtn); bar.appendChild(undoButtons('mag-undo', 'mag')); el.appendChild(bar);
   var inp = h('input'); inp.type = 'file'; inp.accept = 'image/*,.heic,.heif'; inp.hidden = true; inp.setAttribute('aria-label', 'Photo for the magazine cover'); el.appendChild(inp);
   var how = howTo([['photo', 'Drag the photo to move it.'], ['zoom', coarse.matches ? 'Pinch with two fingers, or press − and +, to zoom the photo in or out.' : 'Use Ctrl + scroll, or press − and +, to zoom the photo in or out.'], ['move', 'Drag any text to move it left, right, up, or down.'], ['text', coarse.matches ? 'Tap a text to change what it says.' : 'Click a text to change what it says.']]);
   var howMast = h('li', null, 'Tap the big title to put it behind or in front of the person.'); how.appendChild(howMast);
@@ -4616,6 +4739,9 @@ function magEditor(cat) {
     finally { pick.disabled = false; }
   });
   sync();
+  /* Urungkan/Ulangi berlapis (undo.js): sesudah keadaan sampul dipulihkan, gambar ulang tanpa kotak teks yang terbuka */
+  magEdNow = { el: el, busy: function () { return pick.disabled; }, refresh: function () { sel = null; moving = null; pop.hidden = true; sync(); } };
+  if (magUndo) magUndo.sync();   /* undo.js dimuat sesudah berkas ini */
   return { el: el, sync: sync };
 }
 /* The cover step, first step of the flow: the chosen cover large on top, then one shelf per theme
@@ -4878,7 +5004,7 @@ function drawStudio() {
 function drawProgress() {
   var t = totals(S.album);
   $('#st-filled').textContent = t.filled; $('#st-total').textContent = t.total;
-  $('#st-prog-fill').style.width = (t.filled / t.total * 100) + '%';
+  $('#st-prog-fill').style.width = (t.total ? t.filled / t.total * 100 : 100) + '%';
   $('#st-prog').classList.toggle('is-full', !t.empty);
   var note = $('#st-note');
   note.hidden = !t.empty;
@@ -4888,7 +5014,7 @@ function drawProgress() {
     setTimeout(function () { if (S.view === 'studio') toast('All photo frames are filled. Your album is ready to preview.', { label: 'See preview', fn: function () { $('#st-preview').click(); } }); }, 0);   /* sesudah pesan "foto ditambahkan" */
   S.lastEmpty = t.empty;
 }
-function emptyOnPage(p) { return S.album.pages[p].slots.filter(function (s) { return s.photo == null; }).length; }
+function emptyOnPage(p) { return S.album.pages[p].slots.filter(function (s) { return s.photo == null && !s.off; }).length; }
 function drawPages() {
   var nav = $('#st-pages'); nav.textContent = '';
   viewList().forEach(function (v) {
@@ -5017,7 +5143,7 @@ function placePhoto(p, si, photoIdx, advance) {
   S.dirty = true; S.armed = null;
   if (advance) {                                   /* jump to the next empty slot in view, to fill several in a row */
     var nxt = null;
-    viewPages(S.page).forEach(function (q) { if (q != null && !nxt) S.album.pages[q].slots.forEach(function (s, k) { if (!nxt && s.photo == null) nxt = { t: 'slot', p: q, i: k }; }); });
+    viewPages(S.page).forEach(function (q) { if (q != null && !nxt) S.album.pages[q].slots.forEach(function (s, k) { if (!nxt && s.photo == null && !s.off) nxt = { t: 'slot', p: q, i: k }; }); });
     S.sel = nxt || { t: 'slot', p: p, i: si };
   }
   viewPages(S.page).forEach(function (q) { if (q != null) redrawPage(q); });
@@ -5052,16 +5178,20 @@ function drawSlotTool() {
 }
 /* Bilah alat foto yang mengambang di atas bingkai terpilih, langsung di halaman (24 Nov 2026, ganti slider zoom di panel). */
 function drawPhBar() {
-  var bar = $('#ph-bar'), s = selSlot(), added = !!s && isAddedSlot(S.sel.p, S.sel.i), fr = s && (s.photo != null || added) ? $('#spread .sel-frame') : null;
+  var bar = $('#ph-bar'), s = selSlot(), fr = s ? $('#spread .sel-frame') : null;   /* juga bingkai kosong: tombol Hapus frame (10 Des 2026) */
   if (!fr || pan && panned) { bar.hidden = true; return; }
   bar.hidden = false;
   bar.classList.toggle('is-empty', s.photo == null);
-  $('#slot-del').hidden = !added;
+  /* bilah tidak muat di area halaman (laptop kecil, tablet): label tombol sekunder disembunyikan dulu, lalu label semua tombol */
+  var room = $('#st-stage').clientWidth - 8;
+  bar.classList.remove('is-compact', 'is-icons');
+  if (bar.scrollWidth > room) bar.classList.add('is-compact');   /* scrollWidth: lebar isinya, juga saat bilah terpotong di tepi */
+  if (bar.scrollWidth > room) bar.classList.add('is-icons');
   $('#zoom-o').textContent = Math.round(s.z * 100) + '%';
   $('#ph-zout').disabled = s.z <= 1.001; $('#ph-zin').disabled = s.z >= 2.999;
   $('#slot-size').hidden = !s.g;
   var cb = $('#slot-crop'), on = isCrop(S.sel.p, S.sel.i); cb.setAttribute('aria-pressed', on ? 'true' : 'false');
-  $('span', cb).textContent = on ? 'Done adjusting' : 'Adjust photo'; cb.setAttribute('aria-label', on ? 'Done adjusting' : 'Adjust photo');
+  $('span', cb).textContent = on ? 'Done adjusting' : 'Adjust photo'; cb.setAttribute('aria-label', on ? 'Done adjusting' : 'Adjust photo'); cb.title = on ? 'Done adjusting' : 'Adjust photo';
   var st = $('#st-stage').getBoundingClientRect(), r = fr.getBoundingClientRect(), bw = bar.offsetWidth, bh = bar.offsetHeight;
   var top = r.top - st.top - bh - 10;
   if (top < 4) top = r.bottom - st.top + 10;
@@ -5093,7 +5223,7 @@ $('#slot-clear').addEventListener('click', function () {
   var p = S.sel.p, i = S.sel.i, prev = Object.assign({}, S.album.pages[p].slots[i]);
   setSlot(S.album, p, i, null); S.dirty = true;
   redrawPage(p); refreshNavFor(p); drawProgress(); drawTray(); drawSlotTool();
-  toast('Frame cleared.', { label: 'Undo', fn: function () { Object.assign(S.album.pages[p].slots[i], prev); redrawPage(p); refreshNavFor(p); drawProgress(); drawTray(); drawSlotTool(); } });
+  toast('Photo removed from the frame. It’s still in your photo shelf.', { label: 'Undo', fn: function () { Object.assign(S.album.pages[p].slots[i], prev); redrawPage(p); refreshNavFor(p); drawProgress(); drawTray(); drawSlotTool(); } });
 });
 $('#slot-swap').addEventListener('click', function () { if (!S.sel) return; S.swap = { p: S.sel.p, i: S.sel.i }; S.armed = null; drawHint(); });
 function setCaption(p, ci, val) { S.album.pages[p].cp[ci] = val; S.dirty = true; redrawTexts(p); }
@@ -5126,14 +5256,16 @@ function drawTextFields() {
   var any = false;
   viewPages(S.page).forEach(function (p) {
     if (p == null) return;
-    var P = S.album.tpl.pages[p], st = S.album.pages[p], items = [], minor = [];
+    var P = S.album.tpl.pages[p], st = S.album.pages[p], items = [], minor = [], hid = offHide(P, st);
     P.tx.forEach(function (t, i) {
+      if (hid && hid.tx[i]) return;   /* label nomor milik bingkai yang dihapus */
       var it = { t: 'tx', i: i, y: t.y, x: t.x };
       if (t.k === 'e') { it.label = t.add ? 'Your text' : t.pre ? _t('Text after “{s}”', { s: t.pre.trim() }) : t.z >= 40 ? 'Title' : 'Short text'; it.val = st.tx[i] || ''; it.max = 60; it.ph = t.z >= 40 ? 'Write the title' : 'Write the text'; items.push(it); }
       else { it.label = _t('Label “{s}”', { s: t.t }); it.val = st.tx[i] != null ? st.tx[i] : t.t; it.max = 24; it.ph = 'Empty'; minor.push(it); }
     });
     P.pa.forEach(function (pa, i) { items.push({ t: 'pa', i: i, y: pa.y, x: pa.x, label: 'Paragraph', val: st.pa[i] || '', max: paraLimit(pa), area: true, ph: 'Tell the story of this moment' }); });
     P.cp.forEach(function (cp, i) {
+      if (cp.p != null && st.slots[cp.p] && st.slots[cp.p].off) return;
       if (!cp.bar && !captionValue(S.album, p, i) && cp.p != null && st.slots[cp.p].photo == null) return;
       items.push({ t: 'cp', i: i, y: cp.y, x: cp.x, label: cp.p != null ? t('Photo caption {n}', { n: cp.p + 1 }) : 'Caption', val: captionValue(S.album, p, i), max: capLimit(cp), ph: CAP_HINT });
     });
@@ -5615,13 +5747,31 @@ function deleteAddedFrame(p, i) {
 $('#add-text').addEventListener('click', addText);
 $('#add-photo').addEventListener('click', addFrame);
 $('#tx-del').addEventListener('click', function () { if (S.sel && S.sel.t === 'tx') deleteAddedText(S.sel.p, S.sel.i); });
-$('#slot-del').addEventListener('click', function () { if (S.sel && S.sel.t === 'slot') deleteAddedFrame(S.sel.p, S.sel.i); });
+/* Hapus bingkai (10 Des 2026, permintaan user: "button untuk delete image / delete frame image"). Bingkai tambahan dibuang dari
+   halaman. Bingkai bawaan template ditandai off (tidak digambar dan tidak dicetak) supaya nomor bingkai lain di halaman itu,
+   yang dipakai keterangan, urutan tumpukan, dan data pesanan, tidak bergeser. Fotonya tetap ada di daftar foto. */
+function deleteFrame(p, i) {
+  if (isAddedSlot(p, i)) return deleteAddedFrame(p, i);
+  var s = S.album.pages[p].slots[i]; if (!s || s.off) return;
+  endEdit();
+  var prev = Object.assign({}, s);
+  s.photo = null; s.off = 1;
+  if (S.swap && S.swap.p === p && S.swap.i === i) S.swap = null;
+  S.sel = null; S.crop = null; S.dirty = true;
+  var redraw = function () { redrawPage(p); refreshNavFor(p); drawProgress(); drawSlotTool(); drawTray(); drawHint(); if (S.tab === 'teks') drawTextFields(); };
+  redraw();
+  toast('Photo frame deleted.', { label: 'Undo', fn: function () {
+    var c = S.album.pages[p].slots[i]; if (!c || !c.off) return;
+    delete c.off; Object.assign(c, prev); S.dirty = true; redraw();
+  } });
+}
+$('#slot-del').addEventListener('click', function () { if (S.sel && S.sel.t === 'slot') deleteFrame(S.sel.p, S.sel.i); });
 /* tombol Delete di keyboard menghapus elemen tambahan yang dipilih (bukan saat mengetik) */
 document.addEventListener('keydown', function (e) {
   if (S.view !== 'studio' || editing || !S.sel || (e.key !== 'Delete' && e.key !== 'Backspace')) return;
   if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
   if (S.sel.t === 'tx' && S.album.tpl.pages[S.sel.p].tx[S.sel.i] && S.album.tpl.pages[S.sel.p].tx[S.sel.i].add) { e.preventDefault(); deleteAddedText(S.sel.p, S.sel.i); }
-  else if (S.sel.t === 'slot' && isAddedSlot(S.sel.p, S.sel.i)) { e.preventDefault(); deleteAddedFrame(S.sel.p, S.sel.i); }
+  else if (S.sel.t === 'slot') { e.preventDefault(); deleteFrame(S.sel.p, S.sel.i); }
 });
 function layerTo(front) {
   var key = selKey(); if (!key) return;
@@ -5819,7 +5969,7 @@ $('#st-preview').addEventListener('click', function (e) {
   }
   if (!tt.empty) return enterPreview();
   openDialog({ trigger: e.currentTarget, title: _t('{m} frames still empty', { m: tt.empty }),
-    body: _t('You’ve added {n} photos. To see the preview now, we fill the empty frames with photos you’ve already added, so no page prints with gaps. You can swap them any time.', { n: have }),
+    body: _t('You’ve added {n} photos. To see the preview now, we fill the empty frames with photos you’ve already added, so no page prints with gaps. You can swap them any time, or delete the frames you don’t need.', { n: have }),
     actions: [{ label: 'Fill with my photos and preview', kind: 'primary', fn: function () { refill(S.album); S.dirty = true; drawStudio(); enterPreview(); } },
               { label: 'Upload more photos at once', fn: addMany }, { label: 'Close', kind: 'quiet' }] });
 });
@@ -6303,7 +6453,7 @@ $('#co-form').addEventListener('submit', function (e) {
     pages: S.album.pages.map(function (pg, pi) {
       var P = S.album.tpl.pages[pi], cps = {};
       P.cp.forEach(function (c, i) { var v = captionValue(S.album, pi, i); if (v) cps[i] = v; });
-      return { page: pi + 1, slots: pg.slots.map(function (s) { return { photo: s.photo != null ? remap[s.photo] : null, focusX: +s.fx.toFixed(3), focusY: +s.fy.toFixed(3), zoom: +s.z.toFixed(2), box: s.g || undefined }; }), texts: pg.tx, paragraphs: pg.pa, captions: cps, moves: pg.mv || {}, layers: pg.z || {}, styles: pg.fmt || {}, adds: pg.add || undefined };
+      return { page: pi + 1, slots: pg.slots.map(function (s) { return { photo: s.photo != null ? remap[s.photo] : null, focusX: +s.fx.toFixed(3), focusY: +s.fy.toFixed(3), zoom: +s.z.toFixed(2), box: s.g || undefined, off: s.off ? true : undefined }; }), texts: pg.tx, paragraphs: pg.pa, captions: cps, moves: pg.mv || {}, layers: pg.z || {}, styles: pg.fmt || {}, adds: pg.add || undefined };
     })
   };
   sendOrder(order, used);
@@ -6516,6 +6666,7 @@ async function adminBoot() {
         var o = (src.slots || [])[k] || {}, ok = o.photo != null && S.photos[o.photo];
         s.photo = ok ? o.photo : null; s.fx = o.focusX != null ? +o.focusX : 0.5; s.fy = o.focusY != null ? +o.focusY : 0.5; s.z = o.zoom ? +o.zoom : 1;
         if (Array.isArray(o.box) && o.box.length === 4) s.g = o.box.map(Number);
+        if (o.off) { s.off = 1; s.photo = null; }
       });
       delete pg.txHide;   /* tim melihat semua tempat teks */
       pg.tx = adminObj(src.texts); pg.pa = adminObj(src.paragraphs); pg.cp = adminObj(src.captions); pg.mv = adminObj(src.moves); pg.z = adminObj(src.layers); pg.fmt = adminObj(src.styles);
@@ -6558,7 +6709,7 @@ async function adminSave() {
       pages: S.album.pages.map(function (pg, pi) {
         var P = S.album.tpl.pages[pi], cps = {};
         P.cp.forEach(function (c, i) { var v = captionValue(S.album, pi, i); if (v) cps[i] = v; });
-        return { page: pi + 1, slots: pg.slots.map(function (s) { return { photo: s.photo, focusX: +s.fx.toFixed(3), focusY: +s.fy.toFixed(3), zoom: +s.z.toFixed(2), box: s.g || undefined }; }), texts: pg.tx, paragraphs: pg.pa, captions: cps, moves: pg.mv || {}, layers: pg.z || {}, styles: pg.fmt || {}, adds: pg.add || undefined };
+        return { page: pi + 1, slots: pg.slots.map(function (s) { return { photo: s.photo, focusX: +s.fx.toFixed(3), focusY: +s.fy.toFixed(3), zoom: +s.z.toFixed(2), box: s.g || undefined, off: s.off ? true : undefined }; }), texts: pg.tx, paragraphs: pg.pa, captions: cps, moves: pg.mv || {}, layers: pg.z || {}, styles: pg.fmt || {}, adds: pg.add || undefined };
       })
     };
     title.textContent = 'Saving the album…'; busy(true, 0, 0);
@@ -6783,7 +6934,7 @@ async function draftRestore(rec) {
     S.photos = []; S.album = null; S.mag.photo = null;
     await draftClear();
     toast('Your saved album couldn’t be restored, so it was removed. Please start a new album.');
-  } finally { draft.restoring = false; }
+  } finally { draft.restoring = false; if (pageUndo) { pageUndo.reset(); magUndo.reset(); } }
 }
 function draftStartOver() {
   openDialog({ trigger: null, title: 'Start a new album?', body: 'The album saved on this device will be deleted, including the photos you added.',
@@ -6867,7 +7018,152 @@ async function draftBoot() {
 }
 draftBoot();
 
-var INT_CSS = "@font-face{font-family:\"Manrope Fallback\";src:local(\"Arial\"),local(\"Helvetica Neue\"),local(\"Liberation Sans\");size-adjust:100.4%;ascent-override:106.2%;descent-override:29.9%;line-gap-override:0%}\n@font-face{font-family:\"Instrument Serif Fallback\";src:local(\"Georgia\"),local(\"Times New Roman\");size-adjust:77.2%;ascent-override:128.2%;descent-override:40.1%;line-gap-override:0%}\n@font-face{font-family:\"Manrope\";src:url(\"/public/imazine/fonts/manrope-latin-wght-normal.woff2\") format(\"woff2\");font-weight:400 800;font-style:normal;font-display:swap}@font-face{font-family:\"Instrument Serif\";src:url(\"/public/imazine/fonts/instrument-serif-latin-400-normal.woff2\") format(\"woff2\");font-weight:400;font-style:normal;font-display:swap}@font-face{font-family:\"Instrument Serif\";src:url(\"/public/imazine/fonts/instrument-serif-latin-400-italic.woff2\") format(\"woff2\");font-weight:400;font-style:italic;font-display:swap}@font-face{font-family:\"DM Mono\";src:url(\"/public/imazine/fonts/dm-mono-latin-400-normal.woff2\") format(\"woff2\");font-weight:400;font-style:normal;font-display:swap}@font-face{font-family:\"DM Mono\";src:url(\"/public/imazine/fonts/dm-mono-latin-500-normal.woff2\") format(\"woff2\");font-weight:500;font-style:normal;font-display:swap}@font-face{font-family:\"Bowlby One\";src:url(\"/public/imazine/fonts/bowlby-one-latin-400-normal.woff2\") format(\"woff2\");font-weight:400;font-style:normal;font-display:swap}@font-face{font-family:\"Caveat Brush\";src:url(\"/public/imazine/fonts/caveat-brush-latin-400-normal.woff2\") format(\"woff2\");font-weight:400;font-style:normal;font-display:swap}\n:root{--font-ui:\"Manrope\",\"Manrope Fallback\",Arial,sans-serif}\n/* ---------- template page ---------- */\n.pg{position:relative;aspect-ratio:1000/1416;container-type:inline-size;overflow:hidden;background:#fff;isolation:isolate}\n.pg-l{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n.slot{position:absolute;overflow:hidden;padding:0;border:0;margin:0;background:none;display:block;font:inherit;color:inherit}\n.slot img{position:absolute;max-width:none;display:block;user-select:none;-webkit-user-drag:none}\n.slot.is-empty{box-shadow:inset 0 0 0 .18cqw rgba(25,27,10,.34)}\n.slot-lb{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2em;font-family:var(--font-ui);font-weight:700;letter-spacing:.04em;color:rgba(25,27,10,.62);line-height:1.1;text-transform:uppercase}\n.slot-plus{font-size:1.5em;font-weight:500;line-height:.8}\n.tx{position:absolute;white-space:pre;line-height:1;padding:0;margin:0;border:0;background:none;text-align:left;transform-origin:0 84.7%;font-kerning:normal}\n.tx-c{transform:translateX(-50%)}\n.tx-r{transform:translateX(-100%)}\n.tx-sp .tx-v{letter-spacing:.28em}\n.tx-up .tx-v{text-transform:uppercase}\n.cp{overflow:visible}\n.pa{position:absolute;padding:0;margin:0;border:0;background:none;display:block;text-align:left;overflow:visible}\n.pa-bar,.pa-rule{position:absolute;display:block}\n.pa-rule{left:0;right:0;height:0}\n.pa-t{position:absolute;top:0;left:0;right:0;min-height:100%;white-space:pre-wrap;overflow-wrap:break-word;color:#2b2b2b}\n.cp-bar{position:absolute;display:block}\n\n/* Mode pembayaran: tanpa kelas .pay di <html> (bawaan) pembayaran disembunyikan; /api/imazine/config payment:true menambahkan .pay */\nhtml:not(.pay) [data-pay]{display:none!important}\nhtml.pay [data-nopay]{display:none!important}\n\n/* ---------- sampul belakang dan punggung ---------- */\n.bk{position:relative;width:100%;height:100%;background:#fff;container-type:size;overflow:hidden}\n.bk>svg,.spn>svg{position:absolute;inset:0;width:100%;height:100%;display:block}\n.bk-tx{font-family:\"Manrope\",\"Manrope Fallback\",Arial,sans-serif;font-weight:600;font-size:7.5px;letter-spacing:.03em;fill:#2e2e2e}\n.bk-no{font-family:\"DM Mono\",ui-monospace,Menlo,monospace;font-weight:500;font-size:7.995px;letter-spacing:.06em;fill:#111}\n/* tiga sampul contoh; posisi dan bayangan dari PDF (mm area potong, 1 mm = 100cqw / 210) */\n.bk-cv{position:absolute;top:calc(100cqw * 103.36 / 210);height:calc(100cqw * 67.74 / 210);width:calc(100cqw * 48.16 / 210);object-fit:cover;display:block;max-width:none;user-select:none;-webkit-user-drag:none;\n  box-shadow:0 0 0 calc(100cqw * .15 / 210) rgba(0,0,0,.078),0 calc(100cqw * .55 / 210) calc(100cqw * 2.5 / 210) rgba(0,0,0,.18)}\n.bk-cv1{left:calc(100cqw * 25.1 / 210);width:calc(100cqw * 47.84 / 210)}\n.bk-cv2{left:calc(100cqw * 80.87 / 210)}\n.bk-cv3{left:calc(100cqw * 136.96 / 210)}\n.spn{position:relative;width:100%;height:100%;background:#fff;container-type:size;overflow:hidden}\n.spn-cr{position:absolute;left:calc(100cqw * 2.33 / 5);top:calc(100cqh * 231.2 / 297);transform:translateX(-50%);margin:0;display:block;writing-mode:vertical-rl;white-space:nowrap;color:#707070;font-family:\"Manrope\",\"Manrope Fallback\",Arial,sans-serif;font-weight:600;font-size:calc(100cqh * 1.826 / 297);line-height:1}\n/* satu lembar cetak: belakang + punggung + depan, dengan bleed 3 mm (431 x 303 mm) */\n.spread{position:relative;aspect-ratio:431/303;background:#fff;overflow:hidden}\n.spread>.sp-back{position:absolute;left:calc(3 / 431 * 100%);top:calc(3 / 303 * 100%);width:calc(210 / 431 * 100%);height:calc(297 / 303 * 100%)}\n.spread>.sp-spine{position:absolute;left:calc(213 / 431 * 100%);top:calc(3 / 303 * 100%);width:calc(5 / 431 * 100%);height:calc(297 / 303 * 100%)}\n.spread>.sp-front{position:absolute;left:calc(218 / 431 * 100%);top:0;width:calc(213 / 431 * 100%);height:100%;overflow:hidden}\n.spread>.sp-front>*{width:100%;height:100%;display:block;object-fit:cover}\n";
+/* ---------- Urungkan / Ulangi berlapis (10 Des 2026, permintaan user) -------------------------------------------
+   "Undo tapi ga cuma sekali langkah, bisa berlangkah-langkah ke belakang, di edit cover sama editor di dalamnya."
+   Editor halaman (isi album) dan editor sampul masing-masing punya riwayat sampai UNDO_MAX langkah.
+
+   Aksi editor tidak perlu mencatat dirinya satu per satu. Sesudah pembeli selesai melakukan sesuatu (jari/klik dilepas,
+   tombol ditekan, berhenti mengetik, atau unggahan selesai), keadaan sekarang dibandingkan dengan langkah terakhir di
+   riwayat. Kalau berbeda, itu satu langkah baru. Satu geseran = satu langkah; ketikan dihitung per jeda mengetik.
+   Selama jari atau tombol mouse masih menekan, tidak ada yang dicatat (geseran setengah jalan bukan langkah).
+
+   Tombol: #st-undo / #st-redo di bilah atas editor halaman, [data-undo] di bilah editor sampul.
+   Keyboard: Ctrl/Cmd + Z (urungkan), Ctrl/Cmd + Shift + Z atau Ctrl + Y (ulangi), kecuali saat mengetik di kotak teks
+   (di sana tetap urungkan ketikan bawaan browser).
+---------------------------------------------------------------------------------------------------------------- */
+var UNDO_MAX = 100, undoStacks = [], undoDown = {}, undoT = 0, undoTyped = 0;
+function undoHeld() { for (var k in undoDown) return true; return false; }
+/* o.active(): editornya sedang terlihat dan boleh dicatat. o.read(prev): { owner, k: kunci pembanding, v: data };
+   prev = langkah terakhir, supaya bagian yang tidak berubah bisa dipakai bersama (hemat memori). o.same(a, b): k sama?
+   owner berganti (album baru, mis. layout diganti atau draf dipulihkan) = riwayat mulai lagi dari keadaan itu.
+   o.write(v, dari): pasang keadaan v. o.sync(u): perbarui tombol. */
+function undoStack(o) {
+  var u = { list: [], i: -1, owner: undefined, busy: false };
+  u.check = function () {
+    if (u.busy || !o.active()) return;
+    var top = u.list[u.i], cur = o.read(top && top.owner === u.owner ? top : null); if (!cur) return;
+    if (u.owner !== cur.owner) { u.owner = cur.owner; u.list = [cur]; u.i = 0; o.sync(u); return; }
+    if (o.same(top.k, cur.k)) return;
+    u.list = u.list.slice(0, u.i + 1); u.list.push(cur);
+    if (u.list.length > UNDO_MAX + 1) u.list.shift();
+    u.i = u.list.length - 1; o.sync(u);
+  };
+  u.can = function (d) { var j = u.i + d; return u.owner !== undefined && j >= 0 && j < u.list.length; };
+  u.go = function (d) {
+    u.check();
+    if (!o.active() || !u.can(d)) return;
+    var from = u.list[u.i], j = u.i + d;
+    u.busy = true;
+    try { o.write(u.list[j].v, from.v); } finally { u.busy = false; }
+    u.i = j;
+    var now = o.read(u.list[j]); if (now) u.list[j] = now;   /* keadaan sesudah digambar ulang, supaya tidak tercatat sebagai langkah baru */
+    o.sync(u);
+  };
+  u.sync = function () { o.sync(u); };
+  u.reset = function () { u.owner = undefined; u.list = []; u.i = -1; o.sync(u); };
+  undoStacks.push(u);
+  return u;
+}
+function undoCheckAll() { if (!undoHeld()) undoStacks.forEach(function (u) { u.check(); }); }
+function undoSoon(ms) { clearTimeout(undoT); undoT = setTimeout(undoCheckAll, ms); }
+document.addEventListener('pointerdown', function (e) { undoDown[e.pointerId] = 1; }, true);
+['pointerup', 'pointercancel'].forEach(function (ev) { document.addEventListener(ev, function (e) { delete undoDown[e.pointerId]; undoSoon(80); }, true); });
+window.addEventListener('blur', function () { undoDown = {}; });
+document.addEventListener('click', function () { undoSoon(80); }, true);
+document.addEventListener('change', function () { undoSoon(80); }, true);
+document.addEventListener('input', function () { undoTyped = Date.now(); undoSoon(900); }, true);
+document.addEventListener('wheel', function () { undoSoon(600); }, { capture: true, passive: true });
+document.addEventListener('keyup', function (e) {
+  if (/^(Shift|Control|Meta|Alt)$/.test(e.key)) return;
+  undoSoon(undoTyping(e.target) ? 900 : 150);
+}, true);
+/* jaring pengaman untuk perubahan yang selesai belakangan (unggahan foto, pemisahan subjek sampul) */
+setInterval(function () { if (!document.hidden && Date.now() - undoTyped > 900) undoCheckAll(); }, 1500);
+function undoTyping(el) { return !!(el && el.closest && el.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')); }
+
+/* tombol: ikon panah melengkung; label di aria-label dan title */
+function undoButtons(cls, which) {
+  var g = h('div', 'undo-g ' + (cls || '')); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Undo and redo');
+  [['undo', 'Undo', -1], ['redo', 'Redo', 1]].forEach(function (a) {
+    var b = h('button', 'btn btn-icon btn-icon-s'); b.type = 'button'; b.disabled = true;
+    b.dataset.undo = which; b.dataset.d = a[2]; b.setAttribute('aria-label', a[1]); b.title = a[1];
+    b.appendChild(icon(a[0])); g.appendChild(b);
+  });
+  return g;
+}
+function undoSyncButtons(which, u) {
+  $$('[data-undo="' + which + '"]').forEach(function (b) { b.disabled = !u.can(+b.dataset.d); });
+}
+
+/* ---- editor halaman: riwayat isi semua halaman album (bingkai, foto, teks, posisi, tumpukan, gaya, tambahan) ----
+   Disimpan per halaman sebagai teks JSON; halaman yang tidak berubah memakai teks yang sama dengan langkah sebelumnya,
+   jadi satu langkah hanya memakan memori sebesar halaman yang berubah. */
+function undoSameList(a, b) { if (a.length !== b.length) return false; for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }
+var pageUndo = undoStack({
+  active: function () { return S.view === 'studio' && !!S.album && $('#busy').hidden; },
+  read: function (prev) {
+    var pk = prev && prev.owner === S.album ? prev.k : null;
+    var k = S.album.pages.map(function (pg, i) { var j = JSON.stringify(pg); return pk && pk[i] === j ? pk[i] : j; });
+    return { owner: S.album, k: k, v: k };
+  },
+  same: undoSameList,
+  write: function (v, from) {
+    endEdit();
+    var first = -1;
+    v.forEach(function (json, pi) {
+      var st = S.album.pages[pi]; if (!st || json === from[pi]) return;
+      if (first < 0) first = pi;
+      var pg = JSON.parse(json);
+      Object.keys(st).forEach(function (k) { delete st[k]; });
+      Object.assign(st, pg);
+      applyAdds(S.album, pi);
+    });
+    S.sel = null; S.crop = null; S.swap = null; S.dirty = true;
+    $('#toast').hidden = true;   /* tombol Undo di notifikasi sebelumnya sudah tidak berlaku */
+    if (first > -1 && viewPages(S.page).indexOf(first) < 0) S.page = first;   /* tunjukkan halaman yang berubah */
+    drawStudio();
+  },
+  sync: function (u) { undoSyncButtons('pages', u); }
+});
+
+/* ---- editor sampul: foto, posisi dan zoom foto, teks, posisi teks, judul di depan/belakang orang ----
+   Pilihan gaya sampul (Blue, Fresh, Noir, ...) tidak termasuk: itu memilih sampul, bukan mengedit isinya.
+   magEdNow: editor sampul yang terakhir dibuat (coverShelf membuatnya ulang setiap langkah sampul digambar). */
+var magEdNow = null, undoIds = new WeakMap(), undoIdN = 0;
+/* wadah kosong per gaya (moves()[gaya] = {} dibuat saat kotak teks dibuka) bukan perubahan */
+function undoTrim(o) { var r = {}; Object.keys(o || {}).forEach(function (k) { var v = o[k]; if (v && typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length) return; r[k] = v; }); return r; }
+function undoId(o) { if (!o) return 0; if (!undoIds.has(o)) undoIds.set(o, ++undoIdN); return undoIds.get(o); }
+var magUndo = undoStack({
+  active: function () { var m = magEdNow; return !!(m && m.el.isConnected && !m.el.hidden && m.el.offsetParent && !m.busy() && $('#busy').hidden); },
+  read: function () {
+    var m = S.mag, k = JSON.stringify([m.fx, m.fy, m.z, m.front, undoTrim(m.ed), undoTrim(m.moves), !!m.touched, undoId(m.photo)]);
+    return { owner: 'mag', k: k, v: { k: k, photo: m.photo } };
+  },
+  same: function (a, b) { return a === b; },
+  write: function (v) {
+    var a = JSON.parse(v.k);
+    S.mag.fx = a[0]; S.mag.fy = a[1]; S.mag.z = a[2]; S.mag.front = a[3]; S.mag.ed = a[4]; S.mag.moves = a[5]; S.mag.touched = a[6];
+    S.mag.photo = v.photo;
+    $('#toast').hidden = true;
+    magChanged(); magEdNow.refresh();
+  },
+  sync: function (u) { undoSyncButtons('mag', u); }
+});
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-undo]'); if (!b || b.disabled) return;
+  (b.dataset.undo === 'mag' ? magUndo : pageUndo).go(+b.dataset.d);
+});
+document.addEventListener('keydown', function (e) {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || undoTyping(e.target)) return;
+  var k = e.key.toLowerCase(), d = k === 'z' ? (e.shiftKey ? 1 : -1) : k === 'y' && !e.metaKey ? 1 : 0;
+  if (!d) return;
+  var u = magUndo.can(0) && magEdNow && magEdNow.el.offsetParent ? magUndo : S.view === 'studio' ? pageUndo : null;
+  if (!u) return;
+  e.preventDefault(); u.go(d);
+});
+
+var INT_CSS = "@font-face{font-family:\"Manrope Fallback\";src:local(\"Arial\"),local(\"Helvetica Neue\"),local(\"Liberation Sans\");size-adjust:100.4%;ascent-override:106.2%;descent-override:29.9%;line-gap-override:0%}\n@font-face{font-family:\"Instrument Serif Fallback\";src:local(\"Georgia\"),local(\"Times New Roman\");size-adjust:77.2%;ascent-override:128.2%;descent-override:40.1%;line-gap-override:0%}\n@font-face{font-family:\"Manrope\";src:url(\"/public/imazine/fonts/manrope-latin-wght-normal.woff2\") format(\"woff2\");font-weight:400 800;font-style:normal;font-display:swap}@font-face{font-family:\"Instrument Serif\";src:url(\"/public/imazine/fonts/instrument-serif-latin-400-normal.woff2\") format(\"woff2\");font-weight:400;font-style:normal;font-display:swap}@font-face{font-family:\"Instrument Serif\";src:url(\"/public/imazine/fonts/instrument-serif-latin-400-italic.woff2\") format(\"woff2\");font-weight:400;font-style:italic;font-display:swap}@font-face{font-family:\"DM Mono\";src:url(\"/public/imazine/fonts/dm-mono-latin-400-normal.woff2\") format(\"woff2\");font-weight:400;font-style:normal;font-display:swap}@font-face{font-family:\"DM Mono\";src:url(\"/public/imazine/fonts/dm-mono-latin-500-normal.woff2\") format(\"woff2\");font-weight:500;font-style:normal;font-display:swap}@font-face{font-family:\"Bowlby One\";src:url(\"/public/imazine/fonts/bowlby-one-latin-400-normal.woff2\") format(\"woff2\");font-weight:400;font-style:normal;font-display:swap}@font-face{font-family:\"Caveat Brush\";src:url(\"/public/imazine/fonts/caveat-brush-latin-400-normal.woff2\") format(\"woff2\");font-weight:400;font-style:normal;font-display:swap}\n:root{--font-ui:\"Manrope\",\"Manrope Fallback\",Arial,sans-serif}\n/* ---------- template page ---------- */\n.pg{position:relative;aspect-ratio:1000/1416;container-type:inline-size;overflow:hidden;background:#fff;isolation:isolate}\n.pg-l{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n.slot{position:absolute;overflow:hidden;padding:0;border:0;margin:0;background:none;display:block;font:inherit;color:inherit}\n.slot img{position:absolute;max-width:none;display:block;user-select:none;-webkit-user-drag:none}\n.pnum{position:absolute;z-index:8999;line-height:1;letter-spacing:.03em;font-weight:500;font-variant-numeric:tabular-nums;color:rgba(25,27,10,.6);white-space:nowrap;pointer-events:none}.pnum.on-dark{color:rgba(255,255,255,.8)}.pnum.on-photo{color:#fff;text-shadow:0 0 .3cqw rgba(0,0,0,.5),0 0 .1cqw rgba(0,0,0,.45)}\n.slot.is-empty{box-shadow:inset 0 0 0 .18cqw rgba(25,27,10,.34)}\n.slot-lb{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2em;font-family:var(--font-ui);font-weight:700;letter-spacing:.04em;color:rgba(25,27,10,.62);line-height:1.1;text-transform:uppercase}\n.slot-plus{font-size:1.5em;font-weight:500;line-height:.8}\n.tx{position:absolute;white-space:pre;line-height:1;padding:0;margin:0;border:0;background:none;text-align:left;transform-origin:0 84.7%;font-kerning:normal}\n.tx-c{transform:translateX(-50%)}\n.tx-r{transform:translateX(-100%)}\n.tx-sp .tx-v{letter-spacing:.28em}\n.tx-up .tx-v{text-transform:uppercase}\n.cp{overflow:visible}\n.pa{position:absolute;padding:0;margin:0;border:0;background:none;display:block;text-align:left;overflow:visible}\n.pa-bar,.pa-rule{position:absolute;display:block}\n.pa-rule{left:0;right:0;height:0}\n.pa-t{position:absolute;top:0;left:0;right:0;min-height:100%;white-space:pre-wrap;overflow-wrap:break-word;color:#2b2b2b}\n.cp-bar{position:absolute;display:block}\n\n/* Mode pembayaran: tanpa kelas .pay di <html> (bawaan) pembayaran disembunyikan; /api/imazine/config payment:true menambahkan .pay */\nhtml:not(.pay) [data-pay]{display:none!important}\nhtml.pay [data-nopay]{display:none!important}\n\n/* ---------- sampul belakang dan punggung ---------- */\n.bk{position:relative;width:100%;height:100%;background:#fff;container-type:size;overflow:hidden}\n.bk>svg,.spn>svg{position:absolute;inset:0;width:100%;height:100%;display:block}\n.bk-tx{font-family:\"Manrope\",\"Manrope Fallback\",Arial,sans-serif;font-weight:600;font-size:7.5px;letter-spacing:.03em;fill:#2e2e2e}\n.bk-no{font-family:\"DM Mono\",ui-monospace,Menlo,monospace;font-weight:500;font-size:7.995px;letter-spacing:.06em;fill:#111}\n/* tiga sampul contoh; posisi dan bayangan dari PDF (mm area potong, 1 mm = 100cqw / 210) */\n.bk-cv{position:absolute;top:calc(100cqw * 103.36 / 210);height:calc(100cqw * 67.74 / 210);width:calc(100cqw * 48.16 / 210);object-fit:cover;display:block;max-width:none;user-select:none;-webkit-user-drag:none;\n  box-shadow:0 0 0 calc(100cqw * .15 / 210) rgba(0,0,0,.078),0 calc(100cqw * .55 / 210) calc(100cqw * 2.5 / 210) rgba(0,0,0,.18)}\n.bk-cv1{left:calc(100cqw * 25.1 / 210);width:calc(100cqw * 47.84 / 210)}\n.bk-cv2{left:calc(100cqw * 80.87 / 210)}\n.bk-cv3{left:calc(100cqw * 136.96 / 210)}\n.spn{position:relative;width:100%;height:100%;background:#fff;container-type:size;overflow:hidden}\n.spn-cr{position:absolute;left:calc(100cqw * 2.33 / 5);top:calc(100cqh * 231.2 / 297);transform:translateX(-50%);margin:0;display:block;writing-mode:vertical-rl;white-space:nowrap;color:#707070;font-family:\"Manrope\",\"Manrope Fallback\",Arial,sans-serif;font-weight:600;font-size:calc(100cqh * 1.826 / 297);line-height:1}\n/* satu lembar cetak: belakang + punggung + depan, dengan bleed 3 mm (431 x 303 mm) */\n.spread{position:relative;aspect-ratio:431/303;background:#fff;overflow:hidden}\n.spread>.sp-back{position:absolute;left:calc(3 / 431 * 100%);top:calc(3 / 303 * 100%);width:calc(210 / 431 * 100%);height:calc(297 / 303 * 100%)}\n.spread>.sp-spine{position:absolute;left:calc(213 / 431 * 100%);top:calc(3 / 303 * 100%);width:calc(5 / 431 * 100%);height:calc(297 / 303 * 100%)}\n.spread>.sp-front{position:absolute;left:calc(218 / 431 * 100%);top:0;width:calc(213 / 431 * 100%);height:100%;overflow:hidden}\n.spread>.sp-front>*{width:100%;height:100%;display:block;object-fit:cover}\n";
 /* ---------- Unduh album .zip (admin, 28 Nov 2026) ----------------------------------
    /imazine/admin/unduh?no=IMZ-AAAAAA[,IMZ-BBBBBB...]
    Untuk tiap pesanan: album disusun dengan halaman album yang sama (render/buildAlbum/loadPhotos dari album-print.js),
@@ -7420,7 +7716,7 @@ function intDraw() {
   $$('.int-opt').forEach(function (b) { $('span', b).textContent = desc[b.dataset.k]; b.disabled = !intOk || intRunning; });
   var w = $('#int-warn');
   w.textContent = !intOk ? 'Browser ini tidak bisa membuat PDF album. Buka halaman ini di Chrome atau Edge di komputer.'
-    : tt.empty ? 'Masih ada ' + tt.empty + ' bingkai foto kosong. Bingkai kosong ikut masuk PDF sebagai kotak abu-abu. Kembali ke pratinjau untuk mengisinya, atau unduh apa adanya.' : '';
+    : tt.empty ? 'Masih ada ' + tt.empty + ' bingkai foto kosong. Bingkai kosong ikut masuk PDF sebagai kotak abu-abu. Kembali ke pratinjau untuk mengisi atau menghapus bingkainya. Bisa juga diunduh apa adanya.' : '';
   w.hidden = !w.textContent;
   if (!$('#int-name').value) $('#int-name').value = intDefaultName();
 }

@@ -193,7 +193,7 @@ async function draftRestore(rec) {
     S.photos = []; S.album = null; S.mag.photo = null;
     await draftClear();
     toast('Your saved album couldn’t be restored, so it was removed. Please start a new album.');
-  } finally { draft.restoring = false; }
+  } finally { draft.restoring = false; if (pageUndo) { pageUndo.reset(); magUndo.reset(); } }
 }
 function draftStartOver() {
   openDialog({ trigger: null, title: 'Start a new album?', body: 'The album saved on this device will be deleted, including the photos you added.',
