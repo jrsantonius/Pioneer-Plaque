@@ -1944,7 +1944,7 @@ function backToPreview(changed) {
   S.pv = 0; pvNow = null; drawPreview(null); go('preview', 'pv-h');
   if (changed) toast('Cover changed. Your photos and captions are still there.');
 }
-$('#pv-next').addEventListener('click', function () { pvFinish(); if (ADMIN_NO) return adminSave(); drawCheckout(); go('checkout', 'co-h'); });
+$('#pv-next').addEventListener('click', function () { pvFinish(); if (ADMIN_NO) return adminSave(); if (INTERNAL) return intOpen(); drawCheckout(); go('checkout', 'co-h'); });
 var swipe = null;
 $('#pv-book').addEventListener('pointerdown', function (e) { swipe = { x: e.clientX, y: e.clientY }; });
 $('#pv-book').addEventListener('pointerup', function (e) {
@@ -1958,7 +1958,7 @@ $('#pv-book').addEventListener('pointerup', function (e) {
 /* Foto contoh boleh dipesan? Selalu di localhost; di situs asli hanya saat server mengizinkan (IMAZINE_ALLOW_SAMPLES, untuk uji).
    Pesanan seperti itu ditandai UJI di admin. */
 var ALLOW_SAMPLE = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-var PAY = !KOL;   /* halaman KOL: tanpa pembayaran. Pembayaran Mayar; bawaan hidup seperti di server live (28 Nov 2026: cegah konten bergeser saat config tiba), nilai asli dari /api/imazine/config */
+var PAY = !KOL && !INTERNAL;   /* halaman KOL dan halaman internal: tanpa pembayaran. Pembayaran Mayar; bawaan hidup seperti di server live (28 Nov 2026: cegah konten bergeser saat config tiba), nilai asli dari /api/imazine/config */
 function applyPay() {
   document.documentElement.classList.toggle('pay', PAY);
   $('#h-mail').textContent = PAY ? 'We fill it into the payment form for you, so you only type it once.' : 'So we can send you updates about your album.';
@@ -1997,13 +1997,13 @@ function loadConfig() {
     if (c.price > 0) PRICE = c.price;
     if (typeof c.priceNormal === 'number') PRICE_NORMAL = c.priceNormal;
     drawPrices();
-    if (!KOL && typeof c.payment === 'boolean' && c.payment !== PAY) { PAY = c.payment; applyPay(); }
+    if (!KOL && !INTERNAL && typeof c.payment === 'boolean' && c.payment !== PAY) { PAY = c.payment; applyPay(); }
     if (c.samples === true) { ALLOW_SAMPLE = true; if (S.view === 'studio' && S.album) drawProgress(); drawCoverPick(); }
     if (c.maxQty > 0) MAX_QTY = c.maxQty;
     if (c.minPhotos > 0) MIN_PHOTOS = c.minPhotos;
     if (c.maxPhotos >= MIN_PHOTOS) MAX_PHOTOS = c.maxPhotos;
     if (c.payMinutes > 0) { PAY_MIN = c.payMinutes; var pm = $('#pay-min'); if (pm) pm.textContent = payMinText(); }
-    if (!KOL && c.sale && typeof c.sale.open === 'boolean') applySale(c.sale.open, c.sale.left);   /* album KOL tidak memakai kuota Open PO */
+    if (!KOL && !INTERNAL && c.sale && typeof c.sale.open === 'boolean') applySale(c.sale.open, c.sale.left);   /* album KOL dan album internal tidak memakai kuota Open PO */
     if (S.view === 'checkout' && S.album) drawCheckout();
   }).catch(function () { /* tanpa server: pakai angka bawaan */ });
 }

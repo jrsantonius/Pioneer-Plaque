@@ -13,6 +13,8 @@
  *   POST /imazine/admin/pesanan/{no}/pengiriman   ubah status pengiriman satu pesanan
  *   POST /imazine/admin/batch                 Open PO: ubah kuota, buka / tutup penjualan, mulai batch baru
  *   /imazine/admin/kol                        link KOL (album tanpa pembayaran): buat, matikan, nyalakan lagi
+ *   /imazine/admin/buat                       album internal tim: pembuat album tanpa pesanan dan pembayaran, PDF dibuat di browser
+ *                                             (pages/imazine-internal.html, hasil build.py dari src/internal.js)
  *   POST /imazine/admin                       login   |   POST /imazine/admin/keluar   logout
  */
 require_once __DIR__ . '/../includes/imazine.php';
@@ -284,6 +286,13 @@ if ($path === '/imazine/admin/kol') {
     </tbody></table>
     <?php endif;
     imzAdminFoot();
+    exit;
+}
+
+// ---- album internal tim (10 Des 2026): situs pembuat album yang sama, tanpa pesanan dan pembayaran; di akhir tim mengunduh PDF ----
+if ($path === '/imazine/admin/buat' || $path === '/imazine/admin/buat/') {
+    header('Content-Type: text/html; charset=utf-8');
+    readfile(__DIR__ . '/imazine-internal.html');
     exit;
 }
 
@@ -587,7 +596,7 @@ $rows = $st->fetchAll();
 imzAdminHead('Pesanan Imazine');
 ?>
 <div class="top"><div><h1>Pesanan Imazine</h1><span class="muted"><?= count($rows) ?> pesanan</span></div>
-  <div class="top-acts"><a class="btn" href="/imazine/admin/slip" target="_blank">Cetak slip belum dikemas</a><a class="btn ghost" href="/imazine/admin/kol">Link KOL</a><form method="post" action="/imazine/admin/keluar"><button class="btn ghost" type="submit">Keluar</button></form></div></div>
+  <div class="top-acts"><a class="btn" href="/imazine/admin/slip" target="_blank">Cetak slip belum dikemas</a><a class="btn ghost" href="/imazine/admin/buat">Buat album internal</a><a class="btn ghost" href="/imazine/admin/kol">Link KOL</a><form method="post" action="/imazine/admin/keluar"><button class="btn ghost" type="submit">Keluar</button></form></div></div>
 <?php $bt = imzBatch(); $pct = $bt['quota'] > 0 ? min(100, round($bt['taken'] * 100 / $bt['quota'])) : 100; ?>
 <section class="card batch" aria-labelledby="batch-h">
   <div class="batch-top">

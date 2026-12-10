@@ -2636,6 +2636,9 @@ function spineEl() {
 /* Halaman KOL (1 Des 2026): /imazine/kol/{code} membuka situs yang sama, tapi album dikirim tanpa pembayaran.
    Server yang memeriksa kodenya (aktif dan belum habis); di sini hanya menentukan tampilan dan isi pesanan. */
 var KOL = (location.pathname.match(/^\/imazine\/kol\/([A-Za-z0-9]{20,40})\/?$/) || [])[1] || null;
+/* Halaman internal tim (10 Des 2026): /imazine/admin/buat (wajib login admin) membuka pembuat album yang sama, tanpa pesanan
+   dan pembayaran. Langkah terakhirnya mengunduh PDF album (src/internal.js, hanya ada di build halaman internal). */
+var INTERNAL = /^\/imazine\/admin\/buat\/?$/.test(location.pathname);
 /* ---------- catalogue ---------- */
 var PRICE = 250000, PRICE_NORMAL = 350000;   /* nilai asli dari server: /api/imazine/config (harga launching; harga normal dicoret) */
 var CATS = [
@@ -5916,7 +5919,7 @@ function backToPreview(changed) {
   S.pv = 0; pvNow = null; drawPreview(null); go('preview', 'pv-h');
   if (changed) toast('Cover changed. Your photos and captions are still there.');
 }
-$('#pv-next').addEventListener('click', function () { pvFinish(); if (ADMIN_NO) return adminSave(); drawCheckout(); go('checkout', 'co-h'); });
+$('#pv-next').addEventListener('click', function () { pvFinish(); if (ADMIN_NO) return adminSave(); if (INTERNAL) return intOpen(); drawCheckout(); go('checkout', 'co-h'); });
 var swipe = null;
 $('#pv-book').addEventListener('pointerdown', function (e) { swipe = { x: e.clientX, y: e.clientY }; });
 $('#pv-book').addEventListener('pointerup', function (e) {
@@ -5930,7 +5933,7 @@ $('#pv-book').addEventListener('pointerup', function (e) {
 /* Foto contoh boleh dipesan? Selalu di localhost; di situs asli hanya saat server mengizinkan (IMAZINE_ALLOW_SAMPLES, untuk uji).
    Pesanan seperti itu ditandai UJI di admin. */
 var ALLOW_SAMPLE = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-var PAY = !KOL;   /* halaman KOL: tanpa pembayaran. Pembayaran Mayar; bawaan hidup seperti di server live (28 Nov 2026: cegah konten bergeser saat config tiba), nilai asli dari /api/imazine/config */
+var PAY = !KOL && !INTERNAL;   /* halaman KOL dan halaman internal: tanpa pembayaran. Pembayaran Mayar; bawaan hidup seperti di server live (28 Nov 2026: cegah konten bergeser saat config tiba), nilai asli dari /api/imazine/config */
 function applyPay() {
   document.documentElement.classList.toggle('pay', PAY);
   $('#h-mail').textContent = PAY ? 'We fill it into the payment form for you, so you only type it once.' : 'So we can send you updates about your album.';
@@ -5969,13 +5972,13 @@ function loadConfig() {
     if (c.price > 0) PRICE = c.price;
     if (typeof c.priceNormal === 'number') PRICE_NORMAL = c.priceNormal;
     drawPrices();
-    if (!KOL && typeof c.payment === 'boolean' && c.payment !== PAY) { PAY = c.payment; applyPay(); }
+    if (!KOL && !INTERNAL && typeof c.payment === 'boolean' && c.payment !== PAY) { PAY = c.payment; applyPay(); }
     if (c.samples === true) { ALLOW_SAMPLE = true; if (S.view === 'studio' && S.album) drawProgress(); drawCoverPick(); }
     if (c.maxQty > 0) MAX_QTY = c.maxQty;
     if (c.minPhotos > 0) MIN_PHOTOS = c.minPhotos;
     if (c.maxPhotos >= MIN_PHOTOS) MAX_PHOTOS = c.maxPhotos;
     if (c.payMinutes > 0) { PAY_MIN = c.payMinutes; var pm = $('#pay-min'); if (pm) pm.textContent = payMinText(); }
-    if (!KOL && c.sale && typeof c.sale.open === 'boolean') applySale(c.sale.open, c.sale.left);   /* album KOL tidak memakai kuota Open PO */
+    if (!KOL && !INTERNAL && c.sale && typeof c.sale.open === 'boolean') applySale(c.sale.open, c.sale.left);   /* album KOL dan album internal tidak memakai kuota Open PO */
     if (S.view === 'checkout' && S.album) drawCheckout();
   }).catch(function () { /* tanpa server: pakai angka bawaan */ });
 }
@@ -6597,7 +6600,7 @@ if (ADMIN_NO) { $('#pv-next span').textContent = 'Save changes'; adminBoot(); }
    localStorage 'imz_last' ({no, t, pb, m}); saat halaman dibuka lagi statusnya ditanya ke server (payResume).
    Tidak berjalan di mode admin. Tanpa IndexedDB (atau bila penuh): halaman tetap jalan seperti dulu, dengan peringatan
    bawaan browser saat ditutup. */
-var DRAFT_TTL = 60 * 60 * 1000, DRAFT_DB = KOL ? 'imazine-kol-draft' : 'imazine-draft';   /* draf halaman KOL terpisah dari draf pembeli biasa */
+var DRAFT_TTL = (INTERNAL ? 7 * 24 : 1) * 60 * 60 * 1000, DRAFT_DB = INTERNAL ? 'imazine-internal-draft' : KOL ? 'imazine-kol-draft' : 'imazine-draft';   /* draf halaman KOL dan halaman internal terpisah dari draf pembeli biasa; draf internal disimpan 7 hari */
 var DRAFT_PAY_KEEP = 24 * 60 * 60 * 1000;   /* draf pesanan yang menunggu bayar: disimpan sampai 1 hari setelah batas bayar */
 var draft = { db: null, ok: false, last: null, saving: false, restoring: false, timer: 0, pend: null };   /* pend = {no, t, pb, m} pesanan yang menunggu bayar */
 
@@ -6852,7 +6855,7 @@ async function draftBoot() {
       if (rec && Date.now() > (rec.keep || rec.at + DRAFT_TTL)) { await draftClear(); rec = null; }
       else if (!rec) { var ks = await draftKeys('photos'); if (ks.length) await draftClear(); }   /* sisa foto tanpa keadaan */
     }
-    var done = !KOL && await payResume(rec && rec.data ? rec : null);
+    var done = !KOL && !INTERNAL && await payResume(rec && rec.data ? rec : null);
     if (!done && rec && rec.data) { if (rec.pay) draft.pend = rec.pay; await draftRestore(rec); }
     draft.ok = !!draft.db;
   } catch (e) { draft.ok = false; }

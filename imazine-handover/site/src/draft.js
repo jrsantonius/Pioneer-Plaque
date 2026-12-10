@@ -11,7 +11,7 @@
    localStorage 'imz_last' ({no, t, pb, m}); saat halaman dibuka lagi statusnya ditanya ke server (payResume).
    Tidak berjalan di mode admin. Tanpa IndexedDB (atau bila penuh): halaman tetap jalan seperti dulu, dengan peringatan
    bawaan browser saat ditutup. */
-var DRAFT_TTL = 60 * 60 * 1000, DRAFT_DB = KOL ? 'imazine-kol-draft' : 'imazine-draft';   /* draf halaman KOL terpisah dari draf pembeli biasa */
+var DRAFT_TTL = (INTERNAL ? 7 * 24 : 1) * 60 * 60 * 1000, DRAFT_DB = INTERNAL ? 'imazine-internal-draft' : KOL ? 'imazine-kol-draft' : 'imazine-draft';   /* draf halaman KOL dan halaman internal terpisah dari draf pembeli biasa; draf internal disimpan 7 hari */
 var DRAFT_PAY_KEEP = 24 * 60 * 60 * 1000;   /* draf pesanan yang menunggu bayar: disimpan sampai 1 hari setelah batas bayar */
 var draft = { db: null, ok: false, last: null, saving: false, restoring: false, timer: 0, pend: null };   /* pend = {no, t, pb, m} pesanan yang menunggu bayar */
 
@@ -266,7 +266,7 @@ async function draftBoot() {
       if (rec && Date.now() > (rec.keep || rec.at + DRAFT_TTL)) { await draftClear(); rec = null; }
       else if (!rec) { var ks = await draftKeys('photos'); if (ks.length) await draftClear(); }   /* sisa foto tanpa keadaan */
     }
-    var done = !KOL && await payResume(rec && rec.data ? rec : null);
+    var done = !KOL && !INTERNAL && await payResume(rec && rec.data ? rec : null);
     if (!done && rec && rec.data) { if (rec.pay) draft.pend = rec.pay; await draftRestore(rec); }
     draft.ok = !!draft.db;
   } catch (e) { draft.ok = false; }

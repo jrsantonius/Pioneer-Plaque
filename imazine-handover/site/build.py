@@ -95,6 +95,22 @@ assert "MAG_SAMPLE_V = '?v=" in site and 'c-mag-travel.webp' + IMG_V in site
 open(os.path.join(R, 'dist/imazine-site.html'), 'w', encoding='utf-8').write(site)
 print('site bytes', len(site.encode()))
 
+# Halaman internal tim (10 Des 2026): /imazine/admin/buat, wajib login admin. Situs yang sama, tanpa pesanan dan pembayaran,
+# ditambah mesin PDF admin (album-pack.js) dan src/internal.js di dalam IIFE yang sama (memakai S, renderPage, dst.).
+# INT_CSS = font + page.css untuk menggambar lembar album di foreignObject. Disalin ke pages/imazine-internal.html.
+INT_CSS = FALLBACK + SITE_FONTS + '\n:root{--font-ui:"Manrope","Manrope Fallback",Arial,sans-serif}\n' + rd('src/page.css')
+int_js = '\nvar INT_CSS = %s;\n%s\n%s' % (json.dumps(INT_CSS), rd('src/album-pack.js'), rd('src/internal.js'))
+int_js = int_js.replace('</script', '<\\/script')
+INT_TAIL = '\n})();\n</script>\n'
+assert site.count(INT_TAIL) == 1
+internal = site.replace(INT_TAIL, int_js + INT_TAIL)
+internal = internal.replace('<html lang="en" class="pay">', '<html lang="id">', 1).replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="robots" content="noindex">', 1)
+internal = internal.replace('<title>Imazine — Printed photo albums</title>', '<title>Album internal · Imazine</title>', 1)
+internal = re.sub(r'<link rel="manifest"[^>]*>|<link rel="canonical"[^>]*>|<meta property="og:[^>]*>|<meta name="twitter:[^>]*>', '', internal)
+assert 'noindex' in internal and 'og:image' not in internal and 'function intBoot' in internal
+open(os.path.join(R, 'dist/imazine-internal.html'), 'w', encoding='utf-8').write(internal)
+print('internal bytes', len(internal.encode()))
+
 # Admin: album cetak. Menyusun ulang album pesanan dengan renderer yang sama (render.js), satu halaman A4 per lembar,
 # lalu disimpan sebagai PDF lewat dialog cetak. Disalin ke pages/imazine-album.html dan disajikan di
 # /imazine/admin/pesanan/{no}/album (wajib login admin; datanya diambil dari data.json dan foto dari /cetak/{idx}).

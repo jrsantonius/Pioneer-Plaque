@@ -1,6 +1,9 @@
 /* Halaman KOL (1 Des 2026): /imazine/kol/{code} membuka situs yang sama, tapi album dikirim tanpa pembayaran.
    Server yang memeriksa kodenya (aktif dan belum habis); di sini hanya menentukan tampilan dan isi pesanan. */
 var KOL = (location.pathname.match(/^\/imazine\/kol\/([A-Za-z0-9]{20,40})\/?$/) || [])[1] || null;
+/* Halaman internal tim (10 Des 2026): /imazine/admin/buat (wajib login admin) membuka pembuat album yang sama, tanpa pesanan
+   dan pembayaran. Langkah terakhirnya mengunduh PDF album (src/internal.js, hanya ada di build halaman internal). */
+var INTERNAL = /^\/imazine\/admin\/buat\/?$/.test(location.pathname);
 /* ---------- catalogue ---------- */
 var PRICE = 250000, PRICE_NORMAL = 350000;   /* nilai asli dari server: /api/imazine/config (harga launching; harga normal dicoret) */
 var CATS = [
