@@ -193,6 +193,11 @@ function imzUploadCover(string $orderNo, string $kind): void {
 
     $kindInfo = imzDetectImage($tmp);
     if (!$kindInfo || ($kind === 'render' && $kindInfo[1] !== 'jpg')) { @unlink($tmp); jsonResponse(['error' => 'Format file sampul tidak didukung'], 415); }
+    if ($kind === 'render' && imzImageBlank($tmp)) {   // sampul hitam/polos dari HP yang kehabisan memori kanvas (9 Des 2026)
+        @unlink($tmp);
+        imzLog('error.log', "render sampul polos ditolak $orderNo");
+        jsonResponse(['error' => 'Gambar cover majalah terkirim kosong. Silakan coba kirim lagi.'], 422);
+    }
     foreach (['jpg', 'png', 'webp', 'heic'] as $ext) @unlink($dir . '/' . $kind . '.' . $ext);   // ganti yang lama, apa pun ekstensinya
     if (!rename($tmp, $dir . '/' . $kind . '.' . $kindInfo[1])) { @unlink($tmp); imzLog('error.log', "rename sampul gagal $orderNo/$kind"); jsonResponse(['error' => 'Server gagal menyimpan sampul. Coba lagi sebentar.'], 500); }
     jsonResponse(['ok' => true, 'kind' => $kind, 'bytes' => $bytes]);

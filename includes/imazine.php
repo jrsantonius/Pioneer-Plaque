@@ -340,6 +340,34 @@ function imzCoverFile(string $orderNo, string $kind): ?array {
     return null;
 }
 
+/**
+ * Gambar JPEG polos satu warna? Dipakai untuk render sampul majalah: HP dengan memori kanvas terbatas bisa mengirim sampul
+ * hitam total tanpa error (IMZ-GR97FH, 9 Des 2026, sampul cetak ikut hitam). Dicek dari salinan 24 x 34 piksel.
+ * False kalau tidak bisa dibaca (GD tidak ada, file rusak): pemeriksaan ini tidak boleh menghalangi pesanan.
+ */
+function imzImageBlank(string $path): bool {
+    if (!function_exists('imagecreatefromjpeg') || !is_file($path)) return false;
+    $im = @imagecreatefromjpeg($path);
+    if (!$im) return false;
+    $s = imagecreatetruecolor(24, 34);
+    imagecopyresampled($s, $im, 0, 0, 0, 0, 24, 34, imagesx($im), imagesy($im));
+    imagedestroy($im);
+    $lo = 255; $hi = 0;
+    for ($y = 0; $y < 34; $y++) for ($x = 0; $x < 24; $x++) {
+        $c = imagecolorat($s, $x, $y);
+        $l = ((($c >> 16) & 255) * 77 + (($c >> 8) & 255) * 151 + ($c & 255) * 28) >> 8;
+        $lo = min($lo, $l); $hi = max($hi, $l);
+    }
+    imagedestroy($s);
+    return $hi - $lo < 4;
+}
+
+/** Pesanan bersampul majalah yang render-nya polos (lihat imzImageBlank). */
+function imzCoverBlank(string $orderNo): bool {
+    $f = imzCoverFile($orderNo, 'render');
+    return $f !== null && imzImageBlank($f[0]);
+}
+
 function imzPhotoPath(string $orderNo, string $storedName): string {
     return imzDataDir('orders/' . $orderNo . '/photos') . '/' . $storedName;
 }

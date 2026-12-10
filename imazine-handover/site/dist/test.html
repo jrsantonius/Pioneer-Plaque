@@ -3891,6 +3891,28 @@ var magQ = Promise.resolve(), magGen = [], magUrls = {};
 function magBlob(style, catId, W, q) {
   return magRender(style, catId, W).then(function (cv) { return new Promise(function (res) { cv.toBlob(res, 'image/jpeg', q || 0.92); }); });
 }
+/* Sampul polos satu warna? HP dengan memori kanvas terbatas bisa menghasilkan sampul hitam total tanpa pesan error
+   (IMZ-GR97FH, 9 Des 2026: render 1920 px hitam, sampul cetak ikut hitam). Dicek dari salinan 24 x 34 piksel. */
+function magBlank(cv) {
+  if (!cv || !cv.width || !cv.height) return true;
+  var s = magCanvas(24, 34), x = s.getContext('2d');
+  if (!x) return true;
+  x.drawImage(cv, 0, 0, 24, 34);
+  var d; try { d = x.getImageData(0, 0, 24, 34).data; } catch (e) { return false; }   /* tidak bisa dibaca: jangan menghalangi pengiriman */
+  var lo = 255, hi = 0;
+  for (var i = 0; i < d.length; i += 4) { var l = d[i + 3] ? (d[i] * 77 + d[i + 1] * 151 + d[i + 2] * 28) >> 8 : 0; if (l < lo) lo = l; if (l > hi) hi = l; }
+  s.width = s.height = 0;
+  return hi - lo < 4;
+}
+/* Sampul yang dikirim ke server: kalau hasilnya polos, digambar ulang sekali. null = tetap polos (pembeli diminta kirim lagi). */
+async function magSendBlob(style, catId, W, q) {
+  for (var a = 0; a < 2; a++) {
+    var cv = await magRender(style, catId, W);
+    if (!magBlank(cv)) return await new Promise(function (res) { cv.toBlob(res, 'image/jpeg', q || 0.92); });
+    await new Promise(function (res) { setTimeout(res, 600); });
+  }
+  return null;
+}
 function magUrl(style, catId, W) {
   var key = style + '|' + catId + '|' + S.mag.rev + '|' + W;
   if (magUrls[key]) return magUrls[key];
@@ -6034,7 +6056,7 @@ async function putCoverFile(kind, body, name) {
   throw new Error('The cover didn’t upload. Please try sending again.');
 }
 async function putCover() {
-  var cv = curCover(), blob = await magBlob(cv.mag, S.cat, MAG_W, 0.93);
+  var cv = curCover(), blob = await magSendBlob(cv.mag, S.cat, MAG_W, 0.93);   /* null kalau sampulnya polos/hitam */
   if (!blob) throw new Error('We couldn’t create the magazine cover. Please try sending again.');
   await putCoverFile('render', blob, 'sampul-majalah.jpg');
   if (S.mag.photo) await putCoverFile('photo', S.mag.photo.file, S.mag.photo.name);

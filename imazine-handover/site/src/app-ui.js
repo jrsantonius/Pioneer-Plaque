@@ -2106,7 +2106,7 @@ async function putCoverFile(kind, body, name) {
   throw new Error('The cover didn’t upload. Please try sending again.');
 }
 async function putCover() {
-  var cv = curCover(), blob = await magBlob(cv.mag, S.cat, MAG_W, 0.93);
+  var cv = curCover(), blob = await magSendBlob(cv.mag, S.cat, MAG_W, 0.93);   /* null kalau sampulnya polos/hitam */
   if (!blob) throw new Error('We couldn’t create the magazine cover. Please try sending again.');
   await putCoverFile('render', blob, 'sampul-majalah.jpg');
   if (S.mag.photo) await putCoverFile('photo', S.mag.photo.file, S.mag.photo.name);

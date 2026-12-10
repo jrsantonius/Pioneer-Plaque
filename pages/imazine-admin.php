@@ -532,6 +532,7 @@ if (preg_match('#^/imazine/admin/pesanan/(IMZ-[A-Z0-9]{6})(?:/(data\.json|foto\.
       <p style="margin:0 0 10px"><strong>Gaya <?= e((string) ($mc['style'] ?? '')) ?></strong> &middot; <?= (int) ($mc['render']['width'] ?? 0) ?>&times;<?= (int) ($mc['render']['height'] ?? 0) ?> px<br><span class="muted">Foto asli pembeli: <?= e((string) ($mc['photoName'] ?? '')) ?> (<?= (int) ($mc['original']['width'] ?? 0) ?>&times;<?= (int) ($mc['original']['height'] ?? 0) ?> px). Render Full HD dibuat di browser pembeli dari foto yang dinaikkan skalanya, bukan AI.</span></p>
       <?php if ($cr): ?>
         <a href="/imazine/admin/pesanan/<?= e($o['order_no']) ?>/sampul" target="_blank"><img src="/imazine/admin/pesanan/<?= e($o['order_no']) ?>/sampul" alt="Sampul majalah" style="max-width:220px;border:1px solid #ccc;display:block"></a>
+        <?php if (imzImageBlank($cr[0])): ?><p style="margin:10px 0 0"><strong style="color:#b91c1c">Sampul ini polos (hitam): browser pembeli gagal menggambarnya.</strong> <span class="muted">Robot PDF melewati pesanan ini, dan foto asli tetap disimpan walau PDF dibuat lewat tombol. Sampulnya perlu dibuat ulang dari foto asli pembeli sebelum dicetak.</span></p><?php endif; ?>
       <?php else: ?><span class="muted">Belum terunggah.</span><?php endif; ?>
     </div>
     <?php endif; ?>
