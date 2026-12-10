@@ -91,7 +91,7 @@ function toast(msg, action) {
    Persen ditampilkan supaya proses panjang terlihat berjalan (masukan uji 30 Nov 2026: "hampir ngira stop"). */
 function busy(on, done, of, frac) {
   $('#busy').hidden = !on;
-  if (!on) return;
+  if (!on) { $('#busy-note').hidden = true; return; }
   $('#busy-n').textContent = done; $('#busy-of').textContent = of;
   var f = frac != null ? frac : of ? done / of : 0, pc = Math.max(0, Math.min(100, Math.floor(f * 100)));
   $('#busy-fill').style.width = (of || frac != null ? pc : 0) + '%';
@@ -2074,6 +2074,20 @@ function sendFile(url, method, name, body, onProg) {
     x.send(body);
   });
 }
+/* File foto di perangkat bisa tidak terbaca lagi saat dikirim (10 Des 2026: foto cover di Mac gagal terus dengan
+   "koneksi terputus", padahal internetnya lancar). File aslinya dipindah, diubah, atau hanya salinan sementara; Chrome
+   lalu menggagalkan unggahan seperti koneksi putus. Kalau begitu, pakai salinan foto yang tersimpan di draf perangkat. */
+async function fileOk(f) { try { await f.slice(0, 1).arrayBuffer(); return true; } catch (e) { return false; } }
+async function photoReadable(p) {   /* true = file foto bisa dikirim (aslinya, atau salinan draf yang baru dipasang) */
+  if (!p || !p.file || await fileOk(p.file)) return true;
+  var r = null;
+  try { if (draft.db && p.did) r = await draftGet('photos', p.did); } catch (e) { r = null; }
+  if (!r || !r.file) return false;
+  var c = new File([r.file], r.name || p.name || 'foto', { type: r.ftype || r.file.type, lastModified: r.fmod || Date.now() });
+  if (!(await fileOk(c))) return false;
+  p.file = c;
+  return true;
+}
 async function putPhoto(i, onProg) {
   var p = S.photos[subState.used ? subState.used[i] : i];
   for (var a = 0; a < 4; a++) {
@@ -2084,15 +2098,23 @@ async function putPhoto(i, onProg) {
       if (photoMethod === 'PUT' && (r.status === 403 || r.status === 405 || r.status === 501)) { photoMethod = 'POST'; a--; continue; }
       var j = await apiJson(r);
       if (r.status < 500) { var er = new Error((p.name || t('Photo {n}', { n: i + 1 })) + ': ' + (j.error || 'rejected.')); er.final = true; throw er; }
-    } catch (e) { if (e.final || a === 3) throw e; }
+    } catch (e) {
+      if (e.final) throw e;
+      if (!(await photoReadable(p))) {
+        var eu = new Error(t('We can’t read {name} on this device anymore. Put that photo in your album again, then send again.', { name: p.name || t('Photo {n}', { n: i + 1 }) }));
+        eu.final = true; throw eu;
+      }
+      if (a === 3) throw e;
+    }
     await new Promise(function (res) { setTimeout(res, 1500 * (a + 1)); });
   }
   throw new Error(t('Photo {n} didn’t upload. Your photos are still safe here, so please try sending again.', { n: i + 1 }));
 }
 /* Sampul majalah: file jadi Full HD (JPEG) dan foto aslinya ikut dikirim, supaya tim bisa mencetak dari sumber, bukan dari pratinjau. */
-async function putCoverFile(kind, body, name) {
+async function putCoverFile(kind, body, name, p) {   /* p = foto cover pembeli: filenya bisa diganti salinan draf */
   for (var a = 0; a < 4; a++) {
     try {
+      if (p) body = p.file;
       var r = await fetchT('/api/imazine/orders/' + subState.orderNo + '/cover/' + kind + '?t=' + subState.token, {
         method: photoMethod, headers: { 'Content-Type': 'application/octet-stream', 'X-Filename': encodeURIComponent(name) }, body: body
       }, body && body.size);
@@ -2100,7 +2122,14 @@ async function putCoverFile(kind, body, name) {
       if (photoMethod === 'PUT' && (r.status === 403 || r.status === 405 || r.status === 501)) { photoMethod = 'POST'; a--; continue; }
       var j = await apiJson(r);
       if (r.status < 500) { var er = new Error('Cover: ' + (j.error || 'we couldn’t accept it.')); er.final = true; throw er; }
-    } catch (e) { if (e.final || a === 3) throw e; }
+    } catch (e) {
+      if (e.final) throw e;
+      if (p && !(await photoReadable(p))) {
+        var eu = new Error('We can’t read your cover photo on this device anymore. Go back to the Cover step, choose the photo again, then send again.');
+        eu.final = true; throw eu;
+      }
+      if (a === 3) throw e;
+    }
     await new Promise(function (res) { setTimeout(res, 1500 * (a + 1)); });
   }
   throw new Error('The cover didn’t upload. Please try sending again.');
@@ -2109,7 +2138,7 @@ async function putCover() {
   var cv = curCover(), blob = await magSendBlob(cv.mag, S.cat, MAG_W, 0.93);   /* null kalau sampulnya polos/hitam */
   if (!blob) throw new Error('We couldn’t create the magazine cover. Please try sending again.');
   await putCoverFile('render', blob, 'sampul-majalah.jpg');
-  if (S.mag.photo) await putCoverFile('photo', S.mag.photo.file, S.mag.photo.name);
+  if (S.mag.photo) await putCoverFile('photo', S.mag.photo.file, S.mag.photo.name, S.mag.photo);
   else {   /* pesanan uji: cover masih memakai foto contoh tema */
     var sr = await fetch(MAG_SAMPLE_DIR + 'sample-' + S.cat + '.webp' + MAG_SAMPLE_V);
     if (!sr.ok) throw new Error('The sample cover photo didn’t load. Please try sending again.');
@@ -2136,6 +2165,11 @@ async function sendOrder(order, used) {
   sending = true;
   try {
     title.textContent = 'Sending your order…'; busy(true, 0, 0);
+    /* 10 Des 2026: pembeli diminta tetap di halaman ini sampai pesanan terkirim (tutup tab atau pindah aplikasi di HP
+       memutus unggahan). Menutup tab saat mengirim juga memunculkan peringatan browser (beforeunload). */
+    $('#busy-note').textContent = PAY ? 'Don’t close this page or switch to another tab or app until the payment form appears, so the upload doesn’t stop.'
+                                      : 'Don’t close this page or switch to another tab or app until your album is sent, so the upload doesn’t stop.';
+    $('#busy-note').hidden = false;
     if (!subState) {
       var r = await fetch('/api/imazine/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(order) });
       var j = await apiJson(r);
@@ -2303,7 +2337,9 @@ var allowUnload = false;   /* true saat kita sendiri yang meninggalkan halaman (
    1) tutup tab atau muat ulang: peringatan bawaan browser
    2) tombol Back: tetap di Imazine dan tanya dulu (lebih andal di HP daripada peringatan browser) */
 window.addEventListener('beforeunload', function (e) {
-  if (S.album && !allowUnload && draftBehind()) { draftSave(); e.preventDefault(); e.returnValue = ''; }   /* draf sudah tersimpan: muat ulang aman */
+  if (allowUnload) return;
+  if (sending) { e.preventDefault(); e.returnValue = ''; return; }   /* pesanan sedang dikirim: tutup atau muat ulang memutus unggahan */
+  if (S.album && draftBehind()) { draftSave(); e.preventDefault(); e.returnValue = ''; }   /* draf sudah tersimpan: muat ulang aman */
 });
 var guardOn = false;
 function armBackGuard() {

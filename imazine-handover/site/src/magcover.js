@@ -89,6 +89,10 @@ function magEnhance(img) {
 }
 async function magLoadFile(file) {
   if (isHeic(await file.slice(0, 16).arrayBuffer(), file)) file = await heicToJpeg(file);   /* the cover's original photo goes to the server too: JPEG */
+  /* Salinan di memori (10 Des 2026): file asli di perangkat bisa dipindah, diubah, atau hanya salinan sementara, lalu
+     tidak terbaca lagi saat dikirim. Chrome melaporkannya sebagai "Failed to fetch", jadi pembeli melihat "koneksi terputus"
+     berulang di langkah cover. Satu foto saja, jadi aman disimpan di memori. */
+  file = new File([await file.arrayBuffer()], file.name || 'foto', { type: file.type, lastModified: file.lastModified || Date.now() });
   var url = URL.createObjectURL(file), img;
   try { img = await loadImg(url); } finally { URL.revokeObjectURL(url); }
   var ow = img.naturalWidth, oh = img.naturalHeight, c = magEnhance(img);

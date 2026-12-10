@@ -727,6 +727,7 @@ body[data-view="studio"] .toast, body[data-view="preview"] .toast { bottom: auto
 .busy-pc { font: 600 15px/1 var(--font-ui); color: var(--ink); min-height: 15px; }
 .busy-pc:empty { display: none; }
 .busy:not(.is-count) .busy-s { display: none; }
+.busy-note { margin-top: 6px; font-size: 13px; line-height: 1.45; color: var(--ink-2); text-wrap: balance; }
 .busy-bar { position: relative; }
 .busy-bar i { position: relative; overflow: hidden; }
 .busy-bar i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent); transform: translateX(-100%); animation: busy-sh 1.2s linear infinite; }
