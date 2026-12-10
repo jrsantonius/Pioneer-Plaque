@@ -849,6 +849,7 @@ body[data-view="studio"] .toast, body[data-view="preview"] .toast { bottom: auto
 .pay-wait { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 600; }
 .pay-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--tangerine); flex: none; animation: payPulse 1.4s var(--ease) infinite; }
 .pay-wait.is-ok .pay-dot { background: #2e9e57; animation: none; }
+.pay-again { margin: 4px 0 0; }
 .pay-foot a { color: var(--accent-text); font-weight: 600; }
 @keyframes payPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.8); } }
 @media (prefers-reduced-motion: reduce) { .pay-dot { animation: none; } }

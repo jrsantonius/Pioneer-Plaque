@@ -4,11 +4,16 @@
    - foto: setiap foto disimpan sekali (file asli, versi editor, thumbnail), kuncinya p.did
    - keadaan: pilihan tema/sampul/layout, isi semua halaman, sampul majalah, isian checkout; ditulis ulang tiap
      beberapa detik bila berubah (dibandingkan sebagai JSON)
-   Draf dihapus begitu pesanan terkirim (lanjut ke bayar), atau saat pembeli memilih mulai lagi.
+   Draf dihapus saat pesanan lunas (atau langsung terkirim, mode tanpa bayar / KOL), atau saat pembeli memilih mulai lagi.
+   Menunggu bayar (10 Des 2026, laporan pembeli "time out pas bayar"): draf TIDAK dihapus saat form bayar dibuka, tapi
+   ditandai `pay` dan disimpan sampai 1 hari setelah batas bayar. Kalau pembayaran gagal dan pesanan dihapus server,
+   pembeli bisa mengirim ulang album yang sama tanpa menyusun dari awal. Penunjuk pesanan yang menunggu bayar juga ada di
+   localStorage 'imz_last' ({no, t, pb, m}); saat halaman dibuka lagi statusnya ditanya ke server (payResume).
    Tidak berjalan di mode admin. Tanpa IndexedDB (atau bila penuh): halaman tetap jalan seperti dulu, dengan peringatan
    bawaan browser saat ditutup. */
 var DRAFT_TTL = 60 * 60 * 1000, DRAFT_DB = KOL ? 'imazine-kol-draft' : 'imazine-draft';   /* draf halaman KOL terpisah dari draf pembeli biasa */
-var draft = { db: null, ok: false, last: null, saving: false, restoring: false, timer: 0 };
+var DRAFT_PAY_KEEP = 24 * 60 * 60 * 1000;   /* draf pesanan yang menunggu bayar: disimpan sampai 1 hari setelah batas bayar */
+var draft = { db: null, ok: false, last: null, saving: false, restoring: false, timer: 0, pend: null };   /* pend = {no, t, pb, m} pesanan yang menunggu bayar */
 
 function draftOpen() {
   return new Promise(function (res, rej) {
@@ -68,7 +73,7 @@ async function draftPutPhoto(p, mag) {
 }
 async function draftSave() {
   if (!draft.db || draft.saving || draft.restoring || ADMIN_NO) return;
-  if (S.view === 'pay' || S.view === 'done') return;   /* pesanan sudah terkirim: drafnya sudah dihapus */
+  if (S.view === 'pay' || S.view === 'done') return;   /* pesanan sudah terkirim: draf dibekukan seperti saat dikirim */
   draft.saving = true;
   try {
     for (var i = 0; i < S.photos.length; i++) if (!S.photos[i].did) await draftPutPhoto(S.photos[i]);
@@ -78,7 +83,7 @@ async function draftSave() {
     if (snap !== draft.last) {
       var keep = {}; S.photos.forEach(function (p) { keep[p.did] = 1; }); if (S.mag.photo && S.mag.photo.did) keep[S.mag.photo.did] = 1;
       var keys = await draftKeys('photos');
-      await draftReq('state', 'readwrite', function (os) { os.put({ at: Date.now(), data: snap }, 'cur'); });
+      await draftReq('state', 'readwrite', function (os) { os.put(draftRow(snap, Date.now()), 'cur'); });
       var gone = keys.filter(function (k) { return !keep[k]; });
       if (gone.length) await draftReq('photos', 'readwrite', function (os) { gone.forEach(function (k) { os.delete(k); }); });
       draft.last = snap;
@@ -89,8 +94,34 @@ async function draftSave() {
     if (window.console) console.warn('Imazine draft:', e);
   } finally { draft.saving = false; }
 }
+/* baris keadaan di IndexedDB. Draf pesanan yang menunggu bayar membawa `pay` dan `keep` (disimpan sampai kapan, ms). */
+function draftRow(data, at) {
+  var row = { at: at, data: data };
+  if (draft.pend) { row.pay = draft.pend; row.keep = (draft.pend.pb || 0) * 1000 + DRAFT_PAY_KEEP; }
+  return row;
+}
+/* Form bayar dibuka: simpan keadaan terakhir, lalu tandai draf sebagai milik pesanan yang menunggu bayar.
+   Dipanggil sebelum pindah ke langkah bayar (draftSave diam di langkah itu). */
+async function draftPend(p) {
+  await draftSave();
+  draft.pend = p;
+  if (!draft.db) return;
+  try {
+    var rec = await draftGet('state', 'cur');
+    if (rec && rec.data) await draftReq('state', 'readwrite', function (os) { os.put(draftRow(rec.data, rec.at), 'cur'); });
+  } catch (e) { /* draf tetap ada, hanya masa simpannya 1 jam */ }
+}
+/* Pesanan lama sudah tidak ada (lewat batas bayar): album jadi draf biasa lagi, masa simpan 1 jam dihitung dari sekarang. */
+async function draftUnpend() {
+  draft.pend = null;
+  if (!draft.db) return;
+  try {
+    var rec = await draftGet('state', 'cur');
+    if (rec && rec.data) await draftReq('state', 'readwrite', function (os) { os.put(draftRow(rec.data, Date.now()), 'cur'); });
+  } catch (e) { /* biarkan */ }
+}
 async function draftClear() {
-  draft.last = null;
+  draft.last = null; draft.pend = null;
   if (!draft.db) return;
   try {
     await draftReq('state', 'readwrite', function (os) { os.clear(); });
@@ -168,16 +199,78 @@ function draftStartOver() {
   openDialog({ trigger: null, title: 'Start a new album?', body: 'The album saved on this device will be deleted, including the photos you added.',
     actions: [{ label: 'Delete and start over', kind: 'primary', fn: async function () { allowUnload = true; await draftClear(); location.reload(); } }, { label: 'Keep my album' }] });
 }
+/* ---------- pesanan yang menunggu bayar (10 Des 2026) ----------
+   Penunjuk di localStorage 'imz_last': {no, t} untuk setiap pesanan terkirim, ditambah pb (batas bayar, detik) dan
+   m (email) bila pesanan menunggu bayar. Dibuang begitu pesanan lunas atau sudah dihapus server. */
+function payPendGet() {
+  try { var p = JSON.parse(localStorage.getItem('imz_last') || 'null'); return p && /^IMZ-[A-Z0-9]{6}$/.test(p.no) && p.t ? p : null; } catch (e) { return null; }
+}
+function payPendSet(p) { try { localStorage.setItem('imz_last', JSON.stringify(p)); } catch (e) { /* tanpa localStorage */ } }
+function payPendClear(no) {
+  var p = payPendGet();
+  if (p && (!no || p.no === no)) try { localStorage.removeItem('imz_last'); } catch (e) { /* tanpa localStorage */ }
+}
+/* Status satu pesanan. Pesanan yang sudah dihapus server menjawab 403 (token tidak cocok dengan apa pun) atau 404. */
+async function payStatus(p) {
+  var ac = window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, 12000) : 0;
+  try {
+    var r = await fetch('/api/imazine/orders/' + p.no + '/status?t=' + encodeURIComponent(p.t), { cache: 'no-store', signal: ac ? ac.signal : undefined });
+    if (r.status === 403 || r.status === 404) return { gone: true };
+    return r.ok ? await r.json() : null;
+  } catch (e) { return null; } finally { clearTimeout(tm); }
+}
+/* Halaman dibuka lagi dan masih ada pesanan dari perangkat ini (laporan 10 Des 2026: pembayaran time out, lalu pembeli
+   tidak bisa kembali ke pesanannya dan albumnya hilang):
+   - menunggu bayar: langsung ke langkah bayar dengan link bayar yang sama
+   - sudah dihapus (lewat batas bayar): tawarkan kirim ulang album dari draf, tanpa menyusun dari awal
+   - lunas: draf dan penunjuk dibuang
+   rec = draf tersimpan (boleh null). Hasil true = halaman sudah diurus, draf tidak dipulihkan seperti biasa. */
+async function payResume(rec) {
+  var mine = rec && rec.pay, p = mine || payPendGet();
+  if (!p) return false;
+  var same = !rec || (mine && mine.no === p.no);   /* draf yang ada milik pesanan ini (bukan album baru yang dibuat sesudahnya) */
+  var j = await payStatus(p);
+  if (!j) return false;   /* jaringan bermasalah: pulihkan draf seperti biasa, dicek lagi di kunjungan berikutnya */
+  if (j.gone) {
+    payPendClear(p.no);
+    if (rec && mine && same) {
+      openDialog({ trigger: null, title: 'Your last order was deleted',
+        body: t('Order {no} wasn’t paid before the time limit, so we deleted it. Your album is still saved on this device, so you can send it again without starting over.', { no: p.no }),
+        actions: [{ label: 'Send my album again', kind: 'primary', fn: function () { payResend(); } },
+                  { label: 'Start a new album', fn: async function () { await draftClear(); } }] });
+      return true;
+    }
+    if (p.pb) toast(t('Your last order, {no}, was deleted because it wasn’t paid in time.', { no: p.no }));
+    return false;
+  }
+  if (j.status === 'lunas') {
+    payPendClear(p.no);
+    if (rec && same) await draftClear();
+    if (p.pb) toast(t('Your order {no} is paid.', { no: p.no }), { label: 'See my order', fn: function () { location.assign('/imazine/pesanan/' + p.no + '?t=' + encodeURIComponent(p.t)); } });
+    return !!(rec && same);
+  }
+  if (j.status === 'menunggu_bayar' && j.payUrl && same) {
+    draft.pend = mine || null;   /* tanpa draf di perangkat: tidak ada album untuk dikirim ulang */
+    openPay(p.no, p.t, j.payUrl, p.m || '');
+    return true;
+  }
+  return false;
+}
 async function draftBoot() {
   if (ADMIN_NO) return;
-  try { draft.db = await draftOpen(); } catch (e) { return; }
+  try { draft.db = await draftOpen(); } catch (e) { draft.db = null; }
   try {
-    var rec = await draftGet('state', 'cur');
-    if (rec && Date.now() - rec.at > DRAFT_TTL) { await draftClear(); rec = null; }
-    else if (!rec) { var ks = await draftKeys('photos'); if (ks.length) await draftClear(); }   /* sisa foto tanpa keadaan */
-    if (rec && rec.data) await draftRestore(rec);
-    draft.ok = true;
+    var rec = null;
+    if (draft.db) {
+      rec = await draftGet('state', 'cur');
+      if (rec && Date.now() > (rec.keep || rec.at + DRAFT_TTL)) { await draftClear(); rec = null; }
+      else if (!rec) { var ks = await draftKeys('photos'); if (ks.length) await draftClear(); }   /* sisa foto tanpa keadaan */
+    }
+    var done = !KOL && await payResume(rec && rec.data ? rec : null);
+    if (!done && rec && rec.data) { if (rec.pay) draft.pend = rec.pay; await draftRestore(rec); }
+    draft.ok = !!draft.db;
   } catch (e) { draft.ok = false; }
+  if (!draft.db) return;
   draft.timer = setInterval(draftSave, 2500);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') draftSave(); });
   window.addEventListener('pagehide', draftSave);

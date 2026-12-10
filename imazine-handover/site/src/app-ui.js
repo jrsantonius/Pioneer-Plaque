@@ -2172,9 +2172,14 @@ async function sendOrder(order, used) {
       window.location.assign(j2.next); return;
     }
     if (!r2.ok && saleError(j2)) { subState = null; throw new Error(saleError(j2)); }   /* pesanan draf di server dibiarkan, terhapus sendiri */
+    /* batas bayar pesanan ini sudah lewat (410) atau pesanannya sudah dihapus server (403): kirim berikutnya jadi pesanan baru */
+    if (r2.status === 410 || r2.status === 403) { subState = null; throw new Error('The payment time for this order ran out. Press the button again to send your album as a new order.'); }
     if (!r2.ok || !j2.payUrl) throw new Error(j2.missing ? 'Some photos didn’t upload. Please try sending again.' : (j2.error || 'We couldn’t create the payment link. Please try again in a moment.'));
-    try { localStorage.setItem('imz_last', JSON.stringify({ no: subState.orderNo, t: subState.token })); } catch (e) { /* tanpa localStorage */ }
-    leaving = true; allowUnload = true; await draftClear();
+    /* Draf album TIDAK dihapus di sini (10 Des 2026): baru dibuang saat lunas. Kalau pembayaran gagal atau time out dan
+       pesanannya terhapus, album yang sama bisa dikirim ulang (payResend, payResume). */
+    var pend = { no: subState.orderNo, t: subState.token, pb: j2.payBefore || Math.floor(Date.now() / 1000) + PAY_MIN * 60, m: order.customer.email };
+    payPendSet(pend);
+    leaving = true; allowUnload = true; await draftPend(pend);
     title.textContent = 'Opening the payment form…'; busy(true, n, n);
     openPay(subState.orderNo, subState.token, j2.payUrl, order.customer.email);
     busy(false); title.textContent = old;
@@ -2194,10 +2199,12 @@ var payPoll = null;
 function openPay(no, tok, url, email) {
   $('#pay-no').textContent = no;
   $('#pay-mail').textContent = email;
+  $('.pay-mail').hidden = !email;   /* dibuka lagi dari penunjuk lama tanpa email */
   $('#pay-out').href = url;
   $('#pay-min2').textContent = payMinText();
   $('#pay-wait-t').textContent = 'Waiting for your payment. This page moves on by itself once your payment is confirmed.';
   $('#pay-wait').classList.remove('is-ok');
+  $('#pay-again').hidden = true; $('#pay-frame').hidden = false; $$('.pay-foot .hint, .pay-wrap .co-head .sub').forEach(function (n) { n.hidden = false; });
   var fr = $('#pay-if'), ld = $('#pay-load');
   ld.hidden = false; fr.classList.remove('is-in');
   fr.onload = function () { ld.hidden = true; fr.classList.add('is-in'); };
@@ -2207,21 +2214,53 @@ function openPay(no, tok, url, email) {
   var statusUrl = '/api/imazine/orders/' + no + '/status?t=' + tok, busyPoll = false;
   function check() {
     if (busyPoll) return; busyPoll = true;
-    fetch(statusUrl, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : (r.status === 404 ? { gone: true } : null); }).then(function (j) {
+    /* pesanan yang sudah dihapus server menjawab 403 (dulu hanya 404 yang dikenali, jadi halaman menunggu selamanya) */
+    fetch(statusUrl, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : (r.status === 404 || r.status === 403 ? { gone: true } : null); }).then(function (j) {
       if (!j) return;
-      if (j.gone) { clearInterval(payPoll); $('#pay-wait-t').textContent = 'This order was deleted because it wasn’t paid in time. Please make your album again.'; return; }
+      if (j.gone) {
+        clearInterval(payPoll); payPendClear(no);
+        $('#pay-frame').hidden = true; $$('.pay-foot .hint, .pay-wrap .co-head .sub, .pay-mail').forEach(function (n) { n.hidden = true; });
+        if (S.album || draft.pend) {   /* album masih ada di halaman ini atau di perangkat: bisa dikirim ulang */
+          $('#pay-wait-t').textContent = 'This order was deleted because it wasn’t paid before the time limit. Your album is still saved, so you can send it again without starting over.';
+          $('#pay-again').hidden = false;
+        } else $('#pay-wait-t').textContent = 'This order was deleted because it wasn’t paid in time. Please make your album again.';
+        return;
+      }
       if (j.checking && j.status !== 'lunas') { $('#pay-wait').classList.add('is-ok'); $('#pay-wait-t').textContent = 'We’ve received your payment. Our team is confirming it and will update you by email or WhatsApp.'; }
       if (j.status === 'lunas') {
         clearInterval(payPoll);
         $('#pay-wait').classList.add('is-ok'); $('#pay-wait-t').textContent = 'Payment received. Opening your order…';
-        allowUnload = true;
-        setTimeout(function () { window.location.assign('/imazine/pesanan/' + no + '?t=' + tok); }, 900);
+        allowUnload = true; payPendClear(no);
+        var open = function () { window.location.assign('/imazine/pesanan/' + no + '?t=' + tok); };
+        draftClear().then(function () { setTimeout(open, 900); }, function () { setTimeout(open, 900); });   /* lunas: album di perangkat tidak dibutuhkan lagi */
       }
     }).catch(function () { /* jaringan putus sebentar: coba lagi di putaran berikutnya */ }).then(function () { busyPoll = false; });
   }
   payPoll = setInterval(check, 5000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.view === 'pay') check(); });
 }
+/* Kirim ulang album yang pesanannya terhapus karena lewat batas bayar (10 Des 2026). Album masih di halaman ini, atau
+   dipulihkan dari draf perangkat; lalu kembali ke checkout dengan isian yang sama. Tombol Bayar membuat pesanan baru. */
+async function payResend() {
+  clearInterval(payPoll);
+  subState = null;
+  await draftUnpend();
+  if (S.album) {
+    allowUnload = false;
+    $('#co-pay').disabled = SALE_OPEN === false;
+    drawCheckout(); go('checkout', 'co-h');
+    return;
+  }
+  var rec = null;
+  try { if (draft.db) rec = await draftGet('state', 'cur'); } catch (e) { rec = null; }
+  if (rec && rec.data) {
+    await draftRestore(rec);
+    if (S.album && S.view !== 'checkout') { drawCheckout(); go('checkout', 'co-h'); }
+    return;
+  }
+  toast('Your album is no longer saved on this device. Please make it again.');
+}
+$('#pay-resend').addEventListener('click', function () { payResend(); });
 $('#co-form').addEventListener('submit', function (e) {
   e.preventDefault();
   var bad = activeFields().filter(function (k) { return !checkField(k); });
