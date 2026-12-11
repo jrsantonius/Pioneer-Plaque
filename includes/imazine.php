@@ -653,8 +653,29 @@ function imzMarkPaid(string $orderNo, int $amount, string $method): bool {
     $u = imzDb()->prepare("UPDATE imazine_orders SET status = 'lunas', paid_at = datetime('now','localtime'), paid_amount = ?, paid_method = ?, updated_at = datetime('now','localtime') WHERE order_no = ? AND status != 'lunas'");
     $u->execute([$amount, $method, $orderNo]);
     if ($u->rowCount() !== 1) return false;
+    imzRobotKickSoon('lunas ' . $orderNo);
     imzNotifyPaid(imzOrder($orderNo));
     return true;
+}
+
+/**
+ * Pemicu robot PDF (11 Des 2026): dijalankan sesudah respons terkirim, supaya webhook Mayar dan pembeli tidak menunggu
+ * GitHub. Diam tanpa IMAZINE_ROBOT_GH_TOKEN. Lihat imzRobotKick di includes/imazine-robot.php.
+ */
+function imzRobotKickSoon(string $why): void {
+    static $set = false;
+    if ($set || !defined('IMAZINE_ROBOT_GH_TOKEN') || trim((string) constant('IMAZINE_ROBOT_GH_TOKEN')) === '') return;
+    $set = true;
+    register_shutdown_function(function () use ($why) {
+        @ignore_user_abort(true);
+        if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request();
+        elseif (function_exists('litespeed_finish_request')) @litespeed_finish_request();
+        try {
+            require_once __DIR__ . '/imazine-pdf.php';
+            require_once __DIR__ . '/imazine-robot.php';
+            imzRobotKick($why);
+        } catch (Throwable $e) { imzLog('robot.log', 'pemicu (' . $why . '): error ' . $e->getMessage()); }
+    });
 }
 
 /** Mode tanpa pembayaran: album yang dikirim langsung siap diproses tim (memakai status lunas supaya album PDF, foto asli, dan slip kemasan di admin langsung terbuka). */
@@ -662,6 +683,7 @@ function imzMarkSubmitted(string $orderNo, string $method = 'tanpa_bayar'): bool
     $u = imzDb()->prepare("UPDATE imazine_orders SET status = 'lunas', paid_at = datetime('now','localtime'), paid_amount = 0, paid_method = ?, updated_at = datetime('now','localtime') WHERE order_no = ? AND status IN ('draf','menunggu_bayar')");
     $u->execute([$method, $orderNo]);
     if ($u->rowCount() !== 1) return false;
+    imzRobotKickSoon(($method === 'kol' ? 'KOL ' : 'tanpa bayar ') . $orderNo);
     $o = imzOrder($orderNo);
     if (IMAZINE_NOTIFY_EMAIL === '') { imzLog('mail.log', 'IMAZINE_NOTIFY_EMAIL kosong, notifikasi ' . $orderNo . ' dilewati'); return true; }
     $kol = $method === 'kol' ? imzOrderKol($o) : null;

@@ -28,3 +28,11 @@ define('IMAZINE_NOTIFY_EMAIL', '');
 // define('IMAZINE_PAY_MINUTES', 120);     // batas bayar; lewat dari ini pesanan yang belum dibayar dihapus
 // define('IMAZINE_RATE_PER_HOUR', 60);    // pesanan baru per IP per jam; 0 = tanpa batas
 // define('IMAZINE_BASE_URL', 'https://theinnovatorsstudio.id');
+
+// --- Pemicu robot PDF album (includes/imazine-robot.php, imzRobotKick) ---
+// Supaya robot PDF langsung jalan begitu pesanan lunas, tanpa menunggu jadwal GitHub yang sering terlambat.
+// GitHub > Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token:
+//   Resource owner: jrsantonius, Repository access: Only select repositories > imazine-robot,
+//   Repository permissions: Actions = Read and write (izin lain biarkan No access). Kedaluwarsa: maksimal 1 tahun,
+//   lalu buat token baru. Kosong = pemicu mati; robot tetap jalan dari jadwal GitHub.
+define('IMAZINE_ROBOT_GH_TOKEN', '');

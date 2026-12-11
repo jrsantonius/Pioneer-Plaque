@@ -192,3 +192,85 @@ function imzRobotFail(): never {
     imzLog('robot.log', "gagal $no ({$all[$no]['count']}x): $err");
     imzRobotJson(200, ['count' => $all[$no]['count'], 'max' => IMZ_ROBOT_MAX_FAIL]);
 }
+
+/* ---- Pemicu robot (11 Des 2026, permintaan user: robot langsung jalan begitu pembayaran masuk) ----
+   Jadwal tiap jam di GitHub Actions sering terlambat berjam-jam (9-11 Des 2026 hanya 2 run terjadwal, dan IMZ-N6Z4E2
+   menunggu ±6,5 jam). Jadi server memicu workflow robot sendiri lewat API GitHub (workflow_dispatch) begitu ada album
+   di antrean: saat pesanan lunas, dan sebagai cadangan saat daftar atau detail pesanan di admin dibuka.
+   Butuh IMAZINE_ROBOT_GH_TOKEN di storage/imazine-secret.php: token fine-grained GitHub yang hanya berlaku untuk repo
+   robot dengan izin "Actions: Read and write". Tanpa token pemicu diam, dan jadwal GitHub tetap berjalan seperti biasa.
+   Token tidak pernah dicatat. Keadaan terakhir di storage/imazine/robot-kick.json. */
+const IMZ_ROBOT_WORKFLOW = 'pdf-album.yml';
+const IMZ_ROBOT_KICK_AGAIN = 20 * 60;   // antrean tidak berubah: picu lagi paling cepat 20 menit kemudian (run sebelumnya mungkin gagal)
+const IMZ_ROBOT_KICK_PAUSE = 10 * 60;   // sesudah gagal memicu (token salah atau kedaluwarsa, GitHub gangguan): tunggu 10 menit
+
+function imzRobotGhToken(): string { return defined('IMAZINE_ROBOT_GH_TOKEN') ? trim((string) constant('IMAZINE_ROBOT_GH_TOKEN')) : ''; }
+
+function imzRobotKickState(): array {
+    $f = imzDataDir() . '/robot-kick.json';
+    $j = is_file($f) ? json_decode((string) file_get_contents($f), true) : null;
+    return is_array($j) ? $j : [];
+}
+
+/** Jalankan workflow robot lewat API GitHub ($only = satu nomor pesanan). Mengembalikan [kode HTTP, pesan galat]; 204 = berhasil. */
+function imzRobotDispatch(string $tok, string $only = ''): array {
+    // IMAZINE_ROBOT_GH_API hanya untuk uji lokal (server tiruan); produksi selalu api.github.com
+    $api = defined('IMAZINE_ROBOT_GH_API') ? rtrim((string) constant('IMAZINE_ROBOT_GH_API'), '/') : 'https://api.github.com';
+    $ch = curl_init($api . '/repos/' . IMZ_ROBOT_REPO . '/actions/workflows/' . IMZ_ROBOT_WORKFLOW . '/dispatches');
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode(['ref' => 'main'] + ($only !== '' ? ['inputs' => ['pesanan' => $only]] : [])), CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_TIMEOUT => 15,
+        CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $tok, 'Accept: application/vnd.github+json', 'X-GitHub-Api-Version: 2022-11-28',
+            'Content-Type: application/json', 'User-Agent: imazine-robot-pemicu'],
+    ]);
+    $body = curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    $err = $body === false ? curl_error($ch) : (string) ((json_decode((string) $body, true) ?: [])['message'] ?? '');
+    curl_close($ch);
+    return [$code, mb_substr(preg_replace('/\s+/', ' ', $err), 0, 160)];
+}
+
+/**
+ * Picu robot kalau ada album di antrean yang belum dipicu, atau pemicu terakhir sudah lebih dari 20 menit lalu.
+ * $force (tombol admin): picu walau antrean kosong atau baru saja dipicu; $only = robot hanya mengerjakan pesanan itu,
+ * termasuk yang sudah 3x gagal. Mengembalikan kalimat singkat untuk admin.
+ */
+function imzRobotKick(string $why, bool $force = false, string $only = ''): string {
+    $tok = imzRobotGhToken();
+    if ($tok === '') return 'Pemicu robot belum aktif: token GitHub belum diatur.';
+    $queue = array_column(imzRobotQueue(), 'no');
+    if (!$queue && !$force) return 'Antrean kosong.';
+    $fh = @fopen(imzDataDir() . '/robot-kick.json', 'c+');
+    if (!$fh) return 'Pemicu robot gagal: robot-kick.json tidak bisa dibuka.';
+    flock($fh, LOCK_EX);   // dua pembayaran bersamaan tidak memicu dua kali
+    $st = json_decode((string) stream_get_contents($fh), true);
+    if (!is_array($st)) $st = [];
+    if (!$force) {
+        $baru = array_diff($queue, (array) ($st['q'] ?? []));
+        $skip = time() - (int) ($st['fail_at'] ?? 0) < IMZ_ROBOT_KICK_PAUSE ? 'baru gagal memicu'
+            : (!$baru && time() - (int) ($st['at'] ?? 0) < IMZ_ROBOT_KICK_AGAIN ? 'sudah dipicu' : '');
+        if ($skip !== '') { flock($fh, LOCK_UN); fclose($fh); return 'Robot ' . $skip . '.'; }
+    }
+    [$code, $err] = imzRobotDispatch($tok, $only);
+    if ($code === 204) {
+        $st = ['at' => time(), 'q' => $queue, 'why' => $why];
+        $msg = $only !== '' ? 'Robot PDF dijalankan untuk ' . $only . '. PDF biasanya siap dalam 5 sampai 15 menit; muat ulang halaman ini untuk melihatnya.'
+            : ($queue ? 'Robot PDF dijalankan (' . count($queue) . ' album di antrean).' : 'Robot PDF dijalankan. Antrean sedang kosong, jadi robot hanya mengecek lalu selesai. Token GitHub berfungsi.');
+    }
+    else {
+        $st['fail_at'] = time(); $st['fail'] = ($code > 0 ? "HTTP $code" : 'koneksi gagal') . ($err !== '' ? ": $err" : '');
+        $msg = 'Robot PDF gagal dijalankan (' . $st['fail'] . ').' . (in_array($code, [401, 403, 404], true) ? ' Token GitHub mungkin salah atau kedaluwarsa.' : ' Coba lagi beberapa menit lagi.');
+    }
+    ftruncate($fh, 0); rewind($fh);
+    fwrite($fh, json_encode($st, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    flock($fh, LOCK_UN); fclose($fh);
+    imzLog('robot.log', 'pemicu (' . $why . '): ' . ($code === 204 ? 'dijalankan' . ($only !== '' ? ' untuk ' . $only : '') . ', ' . count($queue) . ' album di antrean' . ($queue ? ' (' . implode(', ', $queue) . ')' : '') : 'gagal, ' . $st['fail']));
+    return $msg;
+}
+
+/** Pemicu terakhir gagal (dan belum ada yang berhasil sesudahnya): [waktu, alasan] untuk peringatan di admin, atau null. */
+function imzRobotKickProblem(): ?array {
+    if (imzRobotGhToken() === '') return null;
+    $st = imzRobotKickState();
+    return !empty($st['fail_at']) ? [(int) $st['fail_at'], (string) ($st['fail'] ?? '')] : null;   // pemicu yang berhasil menghapus fail_at
+}
