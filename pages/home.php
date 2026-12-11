@@ -644,9 +644,9 @@ $imazineUrl = '/imazine?lang=id';
             </div>
             <div class="reveal-right relative order-1 lg:order-2">
                 <a href="<?= e($imazineUrl) ?>" class="group relative block mx-auto w-full max-w-[460px] aspect-[5/4]" aria-label="Buat album Imazine">
-                    <img src="/public/imazine/img/bk-cv-2.webp" alt="Contoh cover Imazine: Bali Heartbreak Trip" width="640" height="906" loading="lazy" class="absolute left-0 top-[9%] w-[44%] rounded-md shadow-2xl shadow-black/50 -rotate-[9deg] group-hover:-rotate-[13deg] group-hover:-translate-x-2 transition-transform duration-500">
-                    <img src="/public/imazine/img/bk-cv-3-family.webp" alt="Contoh cover Imazine: Mom" width="644" height="906" loading="lazy" class="absolute right-0 top-[9%] w-[44%] rounded-md shadow-2xl shadow-black/50 rotate-[9deg] group-hover:rotate-[13deg] group-hover:translate-x-2 transition-transform duration-500">
-                    <img src="/public/imazine/img/bk-cv-1.webp" alt="Contoh cover Imazine: Tyara's Crazy 22nd" width="640" height="906" loading="lazy" class="absolute left-1/2 top-0 z-10 w-[52%] -translate-x-1/2 rounded-md shadow-2xl shadow-black/60 group-hover:-translate-y-2 transition-transform duration-500">
+                    <img src="/public/imazine/img/bk-cv-2.webp?v=22fa889634" alt="Contoh cover Imazine: Bali Heartbreak Trip" width="640" height="906" loading="lazy" class="absolute left-0 top-[9%] w-[44%] rounded-md shadow-2xl shadow-black/50 -rotate-[9deg] group-hover:-rotate-[13deg] group-hover:-translate-x-2 transition-transform duration-500">
+                    <img src="/public/imazine/img/bk-cv-3-family.webp?v=22fa889634" alt="Contoh cover Imazine: Mom" width="644" height="906" loading="lazy" class="absolute right-0 top-[9%] w-[44%] rounded-md shadow-2xl shadow-black/50 rotate-[9deg] group-hover:rotate-[13deg] group-hover:translate-x-2 transition-transform duration-500">
+                    <img src="/public/imazine/img/bk-cv-1.webp?v=22fa889634" alt="Contoh cover Imazine: Tyara's Crazy 22nd" width="640" height="906" loading="lazy" class="absolute left-1/2 top-0 z-10 w-[52%] -translate-x-1/2 rounded-md shadow-2xl shadow-black/60 group-hover:-translate-y-2 transition-transform duration-500">
                 </a>
             </div>
         </div>
